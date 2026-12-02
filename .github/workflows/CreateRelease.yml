@@ -13,7 +13,6 @@ permissions:
   id-token: write # needed for trusted publishing (OIDC) to npm and crates.io
   contents: write # needed to create a release
   attestations: write
-  artifact-metadata: write
 
 concurrency:
   group: release-${{ github.ref }}

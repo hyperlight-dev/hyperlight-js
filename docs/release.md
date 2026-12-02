@@ -113,9 +113,16 @@ source and build workflow. Their provenance bundles are included in the release;
 benchmarks do not have separate build provenance. The workflow verifies crate
 provenance before publishing and release integrity afterward.
 
+For newly published crates, the workflow attests the local archives uploaded by
+successful `cargo publish` commands. It does not immediately download them from
+crates.io for comparison, avoiding failures caused by registry propagation delays.
+
 Crate publishing is not atomic. After a partial failure, reruns reuse published
 crates and their verified provenance, or recover missing provenance only when
 archives packaged from the release source match crates.io byte-for-byte.
+Provenance lookups are filtered server-side so unrelated attestations, such as
+SBOMs, do not prevent recovery. Request failures and invalid existing provenance
+stop the workflow rather than triggering recovery.
 An already-published GitHub release is accepted only after all required assets
 and crate provenance have been verified.
 

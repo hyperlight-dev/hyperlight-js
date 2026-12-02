@@ -35,7 +35,6 @@ permissions:
   contents: read
   id-token: write
   attestations: write
-  artifact-metadata: write
 
 jobs:
   publish-hyperlight-packages:
@@ -138,7 +137,7 @@ jobs:
           CARGO_REGISTRY_TOKEN: ${{ steps.crates-io-auth.outputs.token }}
         if: ${{ env.PUBLISH_HYPERLIGHT_JS != 'false' && !inputs.dry_run }}
 
-      - name: Check published crate archives
+      - name: Prepare crate archives and recover provenance
         if: ${{ !inputs.dry_run }}
         id: crate-archives
         shell: bash
@@ -152,33 +151,34 @@ jobs:
           echo 'subjects<<EOF' >> "$GITHUB_OUTPUT"
           for crate in hyperlight-js-common hyperlight-js-runtime hyperlight-js; do
             archive="$crate-$VERSION.crate"
-            curl --fail --silent --show-error --location \
-              --retry 5 --retry-all-errors --connect-timeout 10 --max-time 60 \
-              "https://static.crates.io/crates/$crate/$archive" \
-              --output "release-crates/$archive"
             publish_var="PUBLISH_${crate^^}"
             publish_var=${publish_var//-/_}
             if [ "${!publish_var}" == "false" ]; then
+              curl --fail --silent --show-error --location \
+                --retry 5 --retry-all-errors --connect-timeout 10 --max-time 60 \
+                "https://static.crates.io/crates/$crate/$archive" \
+                --output "release-crates/$archive"
               digest=$(sha256sum "release-crates/$archive" | cut -d ' ' -f 1)
               bundle="release-crates/sha256:$digest.jsonl"
-              (
-                cd release-crates
-                gh attestation download "$archive" --repo "$GH_REPO" \
-                  --predicate-type https://slsa.dev/provenance/v1
-              )
-              if [ -s "$bundle" ]; then
+              provenance_count=$(gh api \
+                "repos/$GH_REPO/attestations/sha256:$digest?predicate_type=https%3A%2F%2Fslsa.dev%2Fprovenance%2Fv1" \
+                --jq '.attestations | length')
+              if [ "$provenance_count" -gt 0 ]; then
                 gh attestation verify "release-crates/$archive" --repo "$GH_REPO" \
-                  --bundle "$bundle" \
+                  --predicate-type https://slsa.dev/provenance/v1 \
                   --signer-workflow "$GH_REPO/.github/workflows/cargo-publish.yml" \
-                  --source-digest "$GITHUB_SHA"
+                  --source-digest "$GITHUB_SHA" --format json |
+                  jq -ce '.[].attestation.bundle' > "$bundle"
                 continue
               fi
               echo "::notice::Recovering missing provenance for $archive by packaging the release source."
               cargo package --locked --no-verify -p "$crate"
-            fi
-            if ! cmp "$target_dir/package/$archive" "release-crates/$archive"; then
-              echo "::error::Published $archive does not match the archive packaged by this workflow."
-              exit 1
+              if ! cmp "$target_dir/package/$archive" "release-crates/$archive"; then
+                echo "::error::Published $archive does not match the archive packaged by this workflow."
+                exit 1
+              fi
+            else
+              cp "$target_dir/package/$archive" "release-crates/$archive"
             fi
             echo "release-crates/$archive" >> "$GITHUB_OUTPUT"
           done

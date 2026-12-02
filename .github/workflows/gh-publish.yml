@@ -103,8 +103,17 @@ jobs:
           GH_REPO: ${{ github.repository }}
           TAG: v${{ inputs.version }}
         run: |
-          draft=$(gh api --paginate "repos/$GH_REPO/releases" \
-            --jq ".[] | select(.tag_name == \"$TAG\") | .draft")
+          if draft=$(gh release view "$TAG" --json isDraft --jq '.isDraft' 2>&1); then
+            if [ "$draft" != "true" ] && [ "$draft" != "false" ]; then
+              echo "::error::Unexpected release state: $draft"
+              exit 1
+            fi
+          elif [ "$draft" == "release not found" ]; then
+            draft=missing
+          else
+            printf '%s\n' "$draft" >&2
+            exit 1
+          fi
           if [ "$draft" == "false" ]; then
             gh release verify "$TAG"
             mkdir published-release
@@ -122,7 +131,7 @@ jobs:
             done
             exit 0
           fi
-          if [ -z "$draft" ]; then
+          if [ "$draft" == "missing" ]; then
             gh release create "$TAG" --verify-tag --draft --notes-file RELEASE_NOTES.md
           fi
           gh release upload "$TAG" --clobber \

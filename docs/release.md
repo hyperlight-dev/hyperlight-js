@@ -30,7 +30,11 @@ just set-version 0.18.0
 
 We keep the version number consistent across all crates and npm packages in the repository.
 
-Create a PR with these changes and merge it into the `main` branch.
+For a normal release, create a PR with these changes and merge it into `main`.
+For a patch, create a new release branch from the previous release and target
+that new branch instead; see
+[Patching a release](#patching-a-release). This also applies when the previous
+release failed and a code or workflow fix is needed.
 
 > **Note:** The release workflow sets all npm versions from the tag before publishing.
 
@@ -93,7 +97,7 @@ If you are creating a patch release see the instructions [here](#patching-a-rele
 
 Pushing a `vX.Y.Z` tag is the **only** manual trigger you need — you do **not** run any workflow by hand. The tag push starts the ["Create a Release"](https://github.com/hyperlight-dev/hyperlight-js/actions/workflows/CreateRelease.yml) workflow ([`CreateRelease.yml`](https://github.com/hyperlight-dev/hyperlight-js/blob/main/.github/workflows/CreateRelease.yml)), which reads the version from the tag and then does everything else automatically:
 
-1. **Creates the release branch** — a `release/v0.18.0` branch is created and pushed for you.
+1. **Creates or verifies the release branch** — after build, code checks, and benchmarks pass, a `release/v0.18.0` branch is created at the tagged commit. On retries, an existing branch is accepted only if it points to that same commit. A different commit or a branch lookup/push failure stops publishing; the workflow never moves an existing branch. Dry runs skip branch creation without blocking validation.
 2. **Prepares the GitHub release inputs** — benchmark results are built and validated.
 3. **Publishes the crates to crates.io** — in dependency order (`hyperlight-js-common` → `hyperlight-js-runtime` → `hyperlight-js`). Verify on the [hyperlight-js page on crates.io](https://crates.io/crates/hyperlight-js).
 4. **Publishes the npm packages to npmjs.com** — `@hyperlight-dev/js-host-api` and its platform-specific binary packages, with their versions set from the tag. Verify on the [npmjs.com package page](https://www.npmjs.com/package/@hyperlight-dev/js-host-api).
@@ -113,18 +117,43 @@ source and build workflow. Their provenance bundles are included in the release;
 benchmarks do not have separate build provenance. The workflow verifies crate
 provenance before publishing and release integrity afterward.
 
-For newly published crates, the workflow attests the local archives uploaded by
-successful `cargo publish` commands. It does not immediately download them from
-crates.io for comparison, avoiding failures caused by registry propagation delays.
+The workflow downloads published archives from crates.io with retries for registry
+propagation. It does not rely on `cargo publish` leaving archives in
+`target/package`: Cargo can use temporary archive paths instead. Archives without
+existing provenance are packaged again from the release source and must match
+the published bytes before they can be attested.
 
 Crate publishing is not atomic. After a partial failure, reruns reuse published
 crates and their verified provenance, or recover missing provenance only when
 archives packaged from the release source match crates.io byte-for-byte.
 Provenance lookups are filtered server-side so unrelated attestations, such as
-SBOMs, do not prevent recovery. Request failures and invalid existing provenance
-stop the workflow rather than triggering recovery.
+SBOMs, do not prevent recovery. An empty provenance list or GitHub's HTTP 404
+missing-attestation response permits recovery only after the byte comparison.
+Other request failures and invalid existing provenance stop the workflow.
 An already-published GitHub release is accepted only after all required assets
 and crate provenance have been verified.
+
+### Failed releases: retry or patch
+
+There are two failure cases:
+
+1. **Environmental failure, with no repository changes.** Restore the failed
+   service or runner, then rerun the failed jobs in the original tag's
+   **Create a Release** run. Examples include network failures, registry
+   propagation delays, insufficient disk space, and VM failures. Keep the same
+   tag, source commit, version, and workflow revision. The publishing jobs skip
+   versions already present in the registries and verify existing crate
+   provenance, or recover it only after a byte-for-byte source-package match.
+2. **A repository fix is required, including a GitHub Actions workflow fix.**
+   Do not attempt to complete publishing of the old version. Prepare a new patch release from
+   its release branch, following [Patching a release](#patching-a-release).
+   Include the fix and synchronized version bump, then tag the new commit to
+   run the entire release workflow again.
+
+Do not delete or move an existing release tag, replace published registry
+versions, disable provenance checks, or complete an old release using workflow
+code from another commit. This rule applies even if the GitHub release has not
+yet been published.
 
 ### Release-note labels
 
@@ -186,9 +215,36 @@ This must be done for all 6 packages:
 
 ## Patching a release
 
-If you need to update a previously released version of hyperlight-js then you should open a Pull Request against the release branch you want to patch, for example if you wish to patch the release `v0.18.0` then you should open a PR against the `release/v0.18.0` branch.
+Keep each `release/vX.Y.Z` branch fixed once its release is tagged, even if
+publishing subsequently fails. To prepare a corrective patch, create the next
+version's release branch from the previous release branch. Do not advance the
+old branch or start the patch from the current `main`. If the previous release
+branch was never created, use its original tag as the base instead.
 
-Once the PR is merged, then you should follow the instructions above. In this instance the version number of the tag should be a patch version, for example if you are patching the `release/v0.18.0` branch and this is the first patch release to that branch then the tag should be `v0.18.1`. If you are patching a patch release then the tag should be `v0.18.2` and the target branch should be `release/v0.18.1` and so on.
+For example, to prepare v0.6.1 after the failed v0.6.0 attempt:
+
+```console
+git fetch origin
+git branch release/v0.6.1 origin/release/v0.6.0
+git push origin release/v0.6.1
+git switch -c prepare-v0.6.1 release/v0.6.1
+just set-version 0.6.1
+```
+
+Apply the required fixes on that branch, prepare the patch changelog, and open
+the PR against `release/v0.6.1`. After it merges, tag the merge commit on that
+release branch as `v0.6.1`. The tag starts the full release workflow using the
+corrected code and workflows together. The workflow verifies that the existing
+`release/v0.6.1` branch points to the tagged commit and leaves it unchanged.
+Neither the `release/v0.6.0` branch nor the `v0.6.0` tag moves.
+
+Bring the patch changes back into `main` through a separate PR so future releases
+include the fixes too. This forward-port does not need to merge before tagging the patch, but
+must merge before the next release from `main`.
+
+For subsequent patches, repeat this process: create `release/v0.6.2` from
+`release/v0.6.1`, target the patch PR at `release/v0.6.2`, and tag its merged
+commit `v0.6.2`. Leave all previous release branches and tags unchanged.
 
 Prepare the patch version's dated changelog section on the branch being tagged.
 Include only changes shipped in that patch, retain its existing release history,

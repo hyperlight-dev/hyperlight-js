@@ -42,7 +42,6 @@ cfg_aliases = "0.2.1"
 serde_json = { version = "1.0" }
 
 [dev-dependencies]
-chrono = "0.4.45"
 clap = { version = "4.6", features = ["derive"] }
 criterion = { version = "0.8.2", features = ["html_reports"] }
 crossbeam = { version = "0.8", features = ["std"] }
@@ -60,7 +59,8 @@ plotters = { version = "0.3.5", default-features = false, features = ["svg_backe
 rand = "0.10.1"
 serde_json = { version = "1.0" }
 tempfile = "3.27"
-tracing-forest = { version = "0.3.1", features = ["full"] }
+# Exclude the unmaintained chrono and ansi_term formatting backends.
+tracing-forest = { version = "0.3.1", features = ["uuid", "smallvec", "tokio", "serde", "env-filter", "defer"] }
 tracing-opentelemetry = "0.34.0"
 tracing-subscriber = {version = "0.3.23", features = ["std", "env-filter"]}
 tracing-tracy = { version = "0.12", features = ["timer-fallback", "ondemand"] }

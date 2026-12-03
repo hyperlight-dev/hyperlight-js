@@ -17,7 +17,7 @@ limitations under the License.
 
 use std::sync::{Arc, Barrier};
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use hyperlight_js::{HyperlightError, Result, SandboxBuilder, Script};
 
@@ -59,38 +59,27 @@ fn handle_termination() -> Result<()> {
     let interrupt_handle = loaded_sandbox.interrupt_handle();
     let barrier1 = Arc::new(Barrier::new(2));
     let barrier2 = barrier1.clone();
+    let start = Instant::now();
 
     let thread = std::thread::spawn(move || {
         barrier1.wait();
         println!(
-            "{} - Waiting for 1 sec before sending interrupts...",
-            chrono::Local::now().format("%H:%M:%S%.6f")
+            "{:.6?} - Waiting for 1 sec before sending interrupts...",
+            start.elapsed()
         );
         thread::sleep(Duration::from_secs(1));
-        println!(
-            "{} - Sending interrupts...",
-            chrono::Local::now().format("%H:%M:%S%.6f")
-        );
+        println!("{:.6?} - Sending interrupts...", start.elapsed());
         interrupt_handle.kill();
-        println!(
-            "{} - Interrupts sent",
-            chrono::Local::now().format("%H:%M:%S%.6f")
-        );
+        println!("{:.6?} - Interrupts sent", start.elapsed());
     });
 
     let res = {
         barrier2.wait();
-        println!(
-            "{} - Starting to handle event",
-            chrono::Local::now().format("%H:%M:%S%.6f")
-        );
+        println!("{:.6?} - Starting to handle event", start.elapsed());
         let res = loaded_sandbox
             .handle_event("handler", empty_event.to_string(), None)
             .unwrap_err();
-        println!(
-            "{} - Finished handling event",
-            chrono::Local::now().format("%H:%M:%S%.6f")
-        );
+        println!("{:.6?} - Finished handling event", start.elapsed());
         res
     };
 

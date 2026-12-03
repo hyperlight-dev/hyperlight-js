@@ -145,6 +145,8 @@ The tracing example demonstrates how to use to configure tracing subscribers
     cargo run --example tracing forest
     ```
 
+    The forest renderer omits wall-clock timestamps and ANSI colors.
+
 - fmt subscriber
 
     ```console

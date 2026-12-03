@@ -6,6 +6,17 @@ Release notes also include GitHub's automatically generated list of merged pull 
 
 ## [Prerelease] - Unreleased
 
+## [v0.6.1] - 2026-12-03
+
+### Fixed
+
+- Fix crate provenance preparation when Cargo leaves publish archives in
+  temporary paths. Download published archives with retries and verify
+  byte-for-byte matches against packages from the tagged source before creating
+  missing provenance. Preserve verification of existing provenance on retries.
+- Make release branch creation retry-safe and require it to succeed before
+  publishing. Existing release branches must point to the tagged commit.
+
 ## [v0.6.0] - 2026-11-25
 
 ### Changed
@@ -98,5 +109,6 @@ Release notes also include GitHub's automatically generated list of merged pull 
 - Remove an unsupported toolchain input from CI setup.
   ([#405](https://github.com/hyperlight-dev/hyperlight-js/pull/405))
 
-[Prerelease]: https://github.com/hyperlight-dev/hyperlight-js/compare/v0.6.0...HEAD
+[Prerelease]: https://github.com/hyperlight-dev/hyperlight-js/compare/v0.6.1...HEAD
+[v0.6.1]: https://github.com/hyperlight-dev/hyperlight-js/compare/v0.6.0...v0.6.1
 [v0.6.0]: https://github.com/hyperlight-dev/hyperlight-js/compare/v0.5.0...v0.6.0

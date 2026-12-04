@@ -69,26 +69,46 @@ jobs:
   create-release-branch:
     needs: [build, benchmarks, code-checks, set-version]
     runs-on: ubuntu-latest
-    if: ${{ needs.set-version.outputs.dry_run == 'false' }}
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Create Release Branch
+        # Skip only this step so dry runs do not skip dependent publishing validations.
+        if: ${{ needs.set-version.outputs.dry_run == 'false' }}
         shell: bash
+        env:
+          VERSION: ${{ needs.set-version.outputs.version }}
         run: |
-          git checkout -b release/v${{ needs.set-version.outputs.version }}
-          git push --set-upstream origin release/v${{ needs.set-version.outputs.version }}
+          branch_ref="refs/heads/release/v$VERSION"
+          if remote=$(git ls-remote --exit-code --heads origin "$branch_ref"); then
+            # ls-remote returns "<commit><tab><ref>"; retries must find the tagged commit.
+            remote_sha=${remote%%$'\t'*}
+            if [ "$remote_sha" != "$GITHUB_SHA" ]; then
+              echo "::error::$branch_ref points to $remote_sha, not release commit $GITHUB_SHA."
+              exit 1
+            fi
+            echo "$branch_ref already points to the release commit."
+          else
+            status=$?
+            # Exit 2 means no matching branch; authentication/network failures must stop the release.
+            if [ "$status" -ne 2 ]; then
+              echo "::error::Failed to query $branch_ref."
+              exit "$status"
+            fi
+            # An empty lease requires the branch to remain absent; never move an existing branch.
+            git push --force-with-lease="$branch_ref:" origin "$GITHUB_SHA:$branch_ref"
+          fi
 
   publish-gh-release:
-    needs: [build, benchmarks, code-checks, set-version, publish-npm-packages, publish-cargo-crates]
+    needs: [build, benchmarks, code-checks, set-version, create-release-branch, publish-npm-packages, publish-cargo-crates]
     uses: ./.github/workflows/gh-publish.yml
     with:
       version: ${{ needs.set-version.outputs.version }}
       dry_run: ${{ needs.set-version.outputs.dry_run != 'false' }}
 
   publish-npm-packages:
-    needs: [build, benchmarks, code-checks, set-version]
+    needs: [build, benchmarks, code-checks, set-version, create-release-branch]
     uses: ./.github/workflows/npm-publish.yml
     secrets: inherit
     with:
@@ -96,7 +116,7 @@ jobs:
       dry_run: ${{ needs.set-version.outputs.dry_run != 'false' }}
 
   publish-cargo-crates:
-    needs: [build, benchmarks, code-checks, set-version]
+    needs: [build, benchmarks, code-checks, set-version, create-release-branch]
     uses: ./.github/workflows/cargo-publish.yml
     with:
       version: ${{ needs.set-version.outputs.version }}

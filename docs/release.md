@@ -109,8 +109,12 @@ Both crates.io and established npm packages use trusted publishing (OIDC), so th
 
 Release immutability is enabled so that publishing locks the release tag and assets.
 GitHub automatically generates a release attestation recording the commit and
-asset hashes. The workflow requires this attestation: verification fails after
-publication if this attestation is missing or invalid. (i.e. if immutable releases are turned off or disabled)
+asset hashes. The workflow requires this attestation. Because GitHub generates it
+asynchronously, verification retries every 30 seconds for up to five minutes when
+the release attestation is not yet available, including on reruns. An attestation
+that remains missing (for example, if immutable releases are disabled) still fails
+the workflow. Invalid signatures and other verification errors fail immediately;
+asset integrity checks are not relaxed.
 
 The three crate archives also have signed build provenance linking them to their
 source and build workflow. Their provenance bundles are included in the release;

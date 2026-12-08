@@ -6,6 +6,11 @@ Release notes also include GitHub's automatically generated list of merged pull 
 
 ## [Prerelease] - Unreleased
 
+### Changed
+
+- **Breaking:** Remove the `print_debug` Cargo feature, which Hyperlight no longer
+  supports. Use a tracing subscriber to collect debug logs instead.
+
 ## [v0.6.1] - 2026-12-03
 
 ### Fixed

@@ -49,7 +49,7 @@ crossbeam-queue = { version = "0.3", features = ["std"] }
 crossterm = "0.29.0"
 dashmap = "6.2.1"
 env_logger = "0.11"
-metrics-exporter-prometheus = "0.18"
+metrics-exporter-prometheus = "0.19"
 metrics-util = "0.20.4"
 opentelemetry = "0.33.1"
 opentelemetry_sdk = { version = "0.33.1", features = ["rt-tokio"] }

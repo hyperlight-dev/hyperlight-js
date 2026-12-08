@@ -8,6 +8,12 @@ Release notes also include GitHub's automatically generated list of merged pull 
 
 ### Changed
 
+- **Breaking (Rust):** Remove `SandboxBuilder::get_config()` and the
+  `SandboxConfiguration` re-export. Read effective transport settings directly
+  with `builder.input_transport()` and `builder.output_transport()`, which return
+  `QueueConfig` values. Set either direction with `with_input_transport(TransportConfig)`
+  or `with_output_transport(TransportConfig)`; `pool_pages: None` selects automatic
+  sizing. The existing per-field setters are unchanged.
 - **Breaking:** Remove the `print_debug` Cargo feature, which Hyperlight no longer
   supports. Use a tracing subscriber to collect debug logs instead.
 

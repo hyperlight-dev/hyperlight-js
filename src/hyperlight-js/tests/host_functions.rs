@@ -239,9 +239,8 @@ fn minimum_pool_pages_support_host_callbacks() {
             .with_input_transport_buffer_size(size)
             .with_output_transport_buffer_size(size);
 
-        let config = builder.get_config();
-        assert_eq!(config.get_h2g_pool_pages(), input_pages);
-        assert_eq!(config.get_g2h_pool_pages(), output_pages);
+        assert_eq!(builder.input_transport().pool_pages, input_pages);
+        assert_eq!(builder.output_transport().pool_pages, output_pages);
 
         let mut host = HostFunctionModule::new("host");
         host.register("echo", |value: String| value);

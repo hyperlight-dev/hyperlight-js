@@ -1720,7 +1720,7 @@ dependencies = [
  "hyperlight-js-common",
  "hyperlight-js-runtime",
  "libc",
- "metrics 0.24.6",
+ "metrics 0.25.0",
  "metrics-exporter-prometheus",
  "metrics-util 0.20.4",
  "opentelemetry",
@@ -2245,9 +2245,9 @@ dependencies = [
 
 [[package]]
 name = "metrics"
-version = "0.25.1"
+version = "0.25.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "eb1b882a87a42420c952fbb7173ff4fa5d380b51eb26c95bf77435811201db7a"
+checksum = "ddbb68b0f5966fd46a635378ab73f7b65b2023f4e8b2d9cb85bc4c2cc186b395"
 dependencies = [
  "portable-atomic",
  "rapidhash",
@@ -2267,7 +2267,7 @@ dependencies = [
  "hyper-util",
  "indexmap",
  "ipnet",
- "metrics 0.25.1",
+ "metrics 0.25.0",
  "metrics-util 0.21.0",
  "quanta",
  "rustls",
@@ -2306,7 +2306,7 @@ dependencies = [
  "crossbeam-utils",
  "hashbrown 0.17.2",
  "loom",
- "metrics 0.25.1",
+ "metrics 0.25.0",
  "quanta",
  "rand 0.10.4",
  "rand_xoshiro 0.8.2",

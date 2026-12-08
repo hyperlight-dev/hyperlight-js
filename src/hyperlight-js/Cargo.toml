@@ -50,7 +50,7 @@ crossterm = "0.29.0"
 dashmap = "6.2.1"
 env_logger = "0.11"
 metrics-exporter-prometheus = "0.19"
-metrics-util = "0.20.4"
+metrics-util = "0.21.0"
 opentelemetry = "0.33.1"
 opentelemetry_sdk = { version = "0.33.1", features = ["rt-tokio"] }
 opentelemetry-otlp = { version = "0.33.1", default-features = false, features = ["http-proto", "reqwest-blocking-client", "grpc-tonic"] }

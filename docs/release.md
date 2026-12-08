@@ -2,9 +2,49 @@
 
 This document details the process of releasing a new version of hyperlight-js to [crates.io](https://crates.io/) and [npmjs.com](https://www.npmjs.com/). It's intended to be used as a checklist for the developer doing the release. 
 
+## Create the release branch
+
+On `main`, `hyperlight-guest-bin`, `hyperlight-host`, `hyperlight-common`, and
+`hyperlight-guest` track the Hyperlight core repository's `main` branch.
+
+Follow Hyperlight core's release-branch model: create a `release/vX.Y.Z` branch
+from `main` before preparing the release. For example, for hyperlight-js 0.7.0:
+
+```console
+git fetch origin
+git branch release/v0.7.0 origin/main
+git push origin release/v0.7.0
+git switch -c prepare-v0.7.0 release/v0.7.0
+```
+
+Use your upstream remote instead of `origin` when working in a fork. For a patch,
+branch from the previous release instead; see [Patching a release](#patching-a-release).
+
+Prepare the release in this order:
+
+1. On the hyperlight-js release branch, switch all four Hyperlight workspace
+   dependencies from core's `main` branch to the corresponding **Hyperlight core
+   release branch**. The core and hyperlight-js version numbers need not match.
+   Keep the host and guest dependencies on the same core branch and update both
+   the root `Cargo.lock` and the `extended_runtime` fixture's `Cargo.lock`.
+2. Set the hyperlight-js release version using the procedure below, and target
+   release-preparation PRs at `release/v0.7.0`, not `main`.
+3. Once Hyperlight core is published to crates.io, replace the Git dependencies
+   on the hyperlight-js release branch with the published core versions. Remove
+   their `git` and `branch` fields, keep the host and guest versions aligned, and
+   update both lockfiles again.
+4. Validate the release branch with the published dependencies, finalize its
+   changelog, and only then tag and release hyperlight-js.
+
+Immediately after creating the release branch, also open a separate PR against
+`main` to bump it to the **next planned release version** using `just set-version`
+(for example, `just set-version 0.8.0` after branching for 0.7.0). Keep `main`
+tracking Hyperlight core's `main` branch; do not bring the release branch's
+dependency switches back into `main`.
+
 ## Update versions
 
-The first step in the release process is to bump the version numbers — the Rust crates **and** the npm packages — keeping them all in sync.
+On the release-preparation branch, set the version numbers for the release — the Rust crates **and** the npm packages — keeping them all in sync. Use the same procedure for the next-version bump on `main`.
 
 Do this with the `just set-version` recipe. **Always use this instead of bumping by hand** (`cargo set-version`, `npm version`, editing `package.json`): piecemeal bumps are exactly what leaves a lockfile stale and breaks CI mid-release. In one step it updates:
 
@@ -25,12 +65,13 @@ cargo install cargo-edit
 Then bump everything:
 
 ```console
-just set-version 0.18.0
+just set-version 0.7.0
 ```
 
 We keep the version number consistent across all crates and npm packages in the repository.
 
-For a normal release, create a PR with these changes and merge it into `main`.
+For a normal release, create a PR with these changes and merge it into the
+release branch.
 For a patch, create a new release branch from the previous release and target
 that new branch instead; see
 [Patching a release](#patching-a-release). This also applies when the previous
@@ -53,21 +94,21 @@ Before tagging, include these changes in the release-preparation PR:
    Node.js, custom guests, and persisted snapshots where applicable. Do not rely
    solely on PR labels to find breaking changes.
 2. Rename `## [Prerelease] - Unreleased` to, for example,
-   `## [v0.18.0] - YYYY-MM-DD`, using the actual release date.
+   `## [v0.7.0] - YYYY-MM-DD`, using the actual release date.
 3. Add a new empty `## [Prerelease] - Unreleased` section at the top for the next
    release.
 4. Update the comparison links at the bottom, for example:
 
    ```markdown
-   [Prerelease]: https://github.com/hyperlight-dev/hyperlight-js/compare/v0.18.0...HEAD
-   [v0.18.0]: https://github.com/hyperlight-dev/hyperlight-js/compare/v0.17.0...v0.18.0
+   [Prerelease]: https://github.com/hyperlight-dev/hyperlight-js/compare/v0.7.0...HEAD
+   [v0.7.0]: https://github.com/hyperlight-dev/hyperlight-js/compare/v0.6.1...v0.7.0
    ```
 
 5. From the repository root, preview the notes with an authenticated
    GitHub CLI:
 
    ```console
-   just create-release-notes v0.18.0
+   just create-release-notes v0.7.0
    ```
 
    Before a version has been prepared, use `just create-release-notes dev-latest`
@@ -76,28 +117,35 @@ Before tagging, include these changes in the release-preparation PR:
    not publish anything. When working in a fork, set
    `GH_REPO=hyperlight-dev/hyperlight-js` to preview upstream PR notes.
 
-Review the preview for accuracy and completeness, merge the preparation PR, and
-tag that commit. The release workflow uses the same recipe to generate the notes
+Review the preview for accuracy and completeness, merge the preparation PR into
+the release branch, and tag that commit once the published Hyperlight core
+dependencies are in place and validated. The release workflow uses the same recipe to generate the notes
 passed to `gh release create --notes-file`. Dry runs use the `Prerelease` section
 and publish nothing.
 
 ## Create a tag
 
-When the `main` branch has reached a state in which you want to release a new Cargo version, you should create a tag. Although you can do this from the GitHub releases page, we currently recommend doing the tag from the command line. Do so with the following commands:
+When the release branch is ready and uses the published Hyperlight core
+dependencies from crates.io, tag its final commit, not `main`. Although you can
+do this from the GitHub releases page, we currently recommend doing the tag from
+the command line. For example:
 
 ```bash
-git tag -a v0.18.0 -m "A brief description of the release"
-git push origin v0.18.0 # if you've named your git remote for the hyperlight-dev/hyperlight-js repo differently, change 'origin' to your remote name
+git fetch origin
+git switch release/v0.7.0
+git merge --ff-only origin/release/v0.7.0
+git tag -a v0.7.0 -m "A brief description of the release"
+git push origin v0.7.0 # if you've named your git remote for the hyperlight-dev/hyperlight-js repo differently, change 'origin' to your remote name
 ```
 
->Note: we'll use `v0.18.0` as the version for the above and all subsequent instructions. You should replace this with the version you're releasing. Make sure your version follows [SemVer](https://semver.org) conventions as closely as possible, and is prefixed with a `v` character. *In particular do not use a patch version unless you are patching an issue in a release branch, releases from main should always be minor or major versions*.
+>Note: we'll use `v0.7.0` as the normal-release example. You should replace this with the version you're releasing. Make sure your version follows [SemVer](https://semver.org) conventions as closely as possible, and is prefixed with a `v` character. *In particular do not use a patch version unless you are patching an issue in a release branch; releases branched from main should always be minor or major versions*.
 If you are creating a patch release see the instructions [here](#patching-a-release).
 
 ## What happens when you push the tag
 
 Pushing a `vX.Y.Z` tag is the **only** manual trigger you need — you do **not** run any workflow by hand. The tag push starts the ["Create a Release"](https://github.com/hyperlight-dev/hyperlight-js/actions/workflows/CreateRelease.yml) workflow ([`CreateRelease.yml`](https://github.com/hyperlight-dev/hyperlight-js/blob/main/.github/workflows/CreateRelease.yml)), which reads the version from the tag and then does everything else automatically:
 
-1. **Creates or verifies the release branch** — after build, code checks, and benchmarks pass, a `release/v0.18.0` branch is created at the tagged commit. On retries, an existing branch is accepted only if it points to that same commit. A different commit or a branch lookup/push failure stops publishing; the workflow never moves an existing branch. Dry runs skip branch creation without blocking validation.
+1. **Verifies the release branch** — after build, code checks, and benchmarks pass, the existing `release/v0.7.0` branch must point to the tagged commit. A different commit or a branch lookup/push failure stops publishing; the workflow never moves an existing branch. The workflow can create a missing branch at the tagged commit as a fallback, but the normal procedure is to create it before release preparation. Dry runs skip branch creation without blocking validation.
 2. **Prepares the GitHub release inputs** — benchmark results are built and validated.
 3. **Publishes the crates to crates.io** — in dependency order (`hyperlight-js-common` → `hyperlight-js-runtime` → `hyperlight-js`). Verify on the [hyperlight-js page on crates.io](https://crates.io/crates/hyperlight-js).
 4. **Publishes the npm packages to npmjs.com** — `@hyperlight-dev/js-host-api` and its platform-specific binary packages, with their versions set from the tag. Verify on the [npmjs.com package page](https://www.npmjs.com/package/@hyperlight-dev/js-host-api).
@@ -244,7 +292,9 @@ Neither the `release/v0.6.0` branch nor the `v0.6.0` tag moves.
 
 Bring the patch changes back into `main` through a separate PR so future releases
 include the fixes too. This forward-port does not need to merge before tagging the patch, but
-must merge before the next release from `main`.
+must merge before branching from `main` for the next release. Keep `main`'s
+next-release version and its dependencies on Hyperlight core's `main` branch
+when forward-porting fixes.
 
 For subsequent patches, repeat this process: create `release/v0.6.2` from
 `release/v0.6.1`, target the patch PR at `release/v0.6.2`, and tag its merged

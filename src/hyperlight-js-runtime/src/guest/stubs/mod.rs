@@ -18,6 +18,10 @@ limitations under the License.
 //! here. We also re-export the generated bindings for the rest of the libc functions.
 
 mod clock;
+// Remove once Hyperlight libc supplies its strict-alignment ARM64 fallbacks.
+#[cfg(target_arch = "aarch64")]
+mod string;
+
 // Preserve QuickJS's previous fallback when allocation size is unavailable.
 // QuickJS now calls malloc_usable_size to determine the usable size of an allocation when __wasi__ is specified.
 // previously it returned zero.

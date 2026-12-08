@@ -16,9 +16,7 @@ limitations under the License.
 
 use std::path::PathBuf;
 
-use hyperlight_host::{
-    new_error, Result, SandboxBuilder as HyperlightSandboxBuilder, UninitializedSandbox,
-};
+use hyperlight_host::{new_error, Result, SandboxBuilder as HyperlightSandboxBuilder};
 use oxc_resolver::{ResolveOptions, ResolverGeneric};
 
 pub(super) const RESOLVE_MODULE_HOST_FUNCTION: &str = "ResolveModule";
@@ -62,17 +60,6 @@ impl ExternalModuleLoader {
                 .map_err(|error| new_error!("Failed to read module '{}': {}", path, error))
         });
         Self { resolve, load }
-    }
-
-    pub(super) fn register(self, sandbox: &mut UninitializedSandbox) -> Result<()> {
-        sandbox.register(
-            RESOLVE_MODULE_HOST_FUNCTION,
-            move |base: String, specifier: String| (self.resolve)(base, specifier),
-        )?;
-        sandbox.register(LOAD_MODULE_HOST_FUNCTION, move |path: String| {
-            (self.load)(path)
-        })?;
-        Ok(())
     }
 
     pub(super) fn apply(self, builder: HyperlightSandboxBuilder) -> HyperlightSandboxBuilder {

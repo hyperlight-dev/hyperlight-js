@@ -828,12 +828,12 @@ fn external_text_payloads_preserve_capacity_across_buffer_sizes() {
             .with_input_transport_buffer_size(buffer_size)
             .with_output_transport_buffer_size(buffer_size);
 
-        let config = builder.get_config();
-
-        assert_eq!(config.get_h2g_buffer_size(), buffer_size);
-        assert_eq!(config.get_g2h_buffer_size(), buffer_size);
-        assert_eq!(config.get_h2g_pool_pages(), input_pages);
-        assert_eq!(config.get_g2h_pool_pages(), output_pages);
+        let input = builder.input_transport();
+        let output = builder.output_transport();
+        assert_eq!(input.buffer_size, buffer_size);
+        assert_eq!(output.buffer_size, buffer_size);
+        assert_eq!(input.pool_pages, input_pages);
+        assert_eq!(output.pool_pages, output_pages);
 
         let mut host = HostFunctionModule::new("host");
         host.register("echo", |value: String| value);

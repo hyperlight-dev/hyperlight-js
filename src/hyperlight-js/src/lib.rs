@@ -50,7 +50,7 @@ pub use sandbox::loaded_js_sandbox::LoadedJSSandbox;
 /// This is used to register new host functions prior to loading the JavaScript runtime.
 pub use sandbox::proto_js_sandbox::ProtoJSSandbox;
 /// Configures a new sandbox, or one restored from a [`Snapshot`].
-pub use sandbox::sandbox_builder::{NewSandbox, SandboxBuilder};
+pub use sandbox::sandbox_builder::{NewSandbox, SandboxBuilder, TransportConfig};
 #[doc(hidden)]
 pub use sandbox::snapshot::AnySnapshot;
 /// A persistent snapshot of a Hyperlight JavaScript sandbox.
@@ -77,8 +77,8 @@ pub type ParameterValue = hyperlight_host::func::ParameterValue;
 pub type ReturnValue = hyperlight_host::func::ReturnValue;
 /// The type of the return value from a guest function call.
 pub type ReturnType = hyperlight_host::func::ReturnType;
-/// Configuration for sandbox resource limits and behavior.
-pub use hyperlight_host::sandbox::{SandboxConfiguration, SandboxStatus};
+pub use hyperlight_host::sandbox::SandboxStatus;
+pub use hyperlight_host::QueueConfig;
 /// Module resolution and loading functionality.
 pub use resolver::{FileMetadata, FileSystem, FileSystemEmbedded, ResolveError};
 /// Execution statistics from the most recent guest function call.

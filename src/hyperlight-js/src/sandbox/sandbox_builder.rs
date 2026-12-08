@@ -16,11 +16,10 @@ limitations under the License.
 #[cfg(any(kvm, mshv3, hvf))]
 use std::time::Duration;
 
-use hyperlight_common::virtq::G2H_LOWER_SLOT_COUNT;
+use hyperlight_common::virtq::{G2H_LOWER_SLOT_COUNT, G2H_LOWER_SLOT_SIZE};
 use hyperlight_common::vmem::PAGE_SIZE;
-use hyperlight_host::sandbox::SandboxConfiguration;
 use hyperlight_host::{
-    is_hypervisor_present, new_error, GuestBinary, HyperlightError, Result,
+    is_hypervisor_present, new_error, HyperlightError, QueueConfig, Result,
     SandboxBuilder as HyperlightSandboxBuilder,
 };
 
@@ -38,31 +37,54 @@ use crate::HostPrintFn;
 #[derive(Debug, Default)]
 pub struct NewSandbox;
 
+/// Requested transport settings for one direction of a fresh sandbox.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct TransportConfig {
+    /// Full-size buffer capacity in bytes (default 16 KiB, clamped to `256..=u32::MAX`).
+    pub buffer_size: usize,
+    /// Total 4 KiB pages. `None` sizes the pool for the default message capacity;
+    /// an explicit budget is raised if needed for callbacks and control traffic.
+    pub pool_pages: Option<usize>,
+}
+
+impl Default for TransportConfig {
+    fn default() -> Self {
+        Self {
+            buffer_size: DEFAULT_TRANSPORT_BUFFER_SIZE,
+            pool_pages: None,
+        }
+    }
+}
+
+impl TransportConfig {
+    fn effective_buffer_size(self) -> usize {
+        self.buffer_size
+            .clamp(G2H_LOWER_SLOT_SIZE, u32::MAX as usize)
+    }
+}
+
 /// Configures a new JavaScript sandbox, or one restored from a [`Snapshot`].
 ///
 /// [`SandboxBuilder::new`] builds a [`ProtoJSSandbox`].
 /// [`SandboxBuilder::from_snapshot`] builds the sandbox type the snapshot captured.
 /// A snapshot's memory layout overrides scratch and transport settings.
 ///
-/// Transport setters record choices. [`Self::get_config`] and
-/// [`SandboxBuilder::build`] resolve buffer sizes, pool budgets, and descriptor
-/// counts.
+/// Transport getters report the effective sizes for a new sandbox, regardless
+/// of the order in which the buffer sizes and pool budgets were set.
 pub struct SandboxBuilder<S = NewSandbox> {
     source: S,
-    base_config: SandboxConfiguration,
+    #[cfg(target_os = "linux")]
+    interrupt_offset: u8,
+    #[cfg(any(kvm, mshv3, hvf))]
+    interrupt_retry_delay: Duration,
+    guest_scratch_size: usize,
     #[cfg(crashdump)]
     guest_core_dump: Option<bool>,
     #[cfg(gdb)]
     guest_debug_info: Option<hyperlight_host::sandbox::config::DebugInfo>,
     host_print_fn: Option<HostPrintFn>,
-    /// Explicit input budget before minimum-size normalization, if set.
-    requested_input_pool_pages: Option<usize>,
-    /// Explicit output budget before minimum-size normalization, if set.
-    requested_output_pool_pages: Option<usize>,
-    /// Requested input buffer size in bytes, normalized during resolution.
-    input_transport_buffer_size: usize,
-    /// Requested output buffer size in bytes, normalized during resolution.
-    output_transport_buffer_size: usize,
+    input_transport: TransportConfig,
+    output_transport: TransportConfig,
     host_function_modules: Vec<HostFunctionModule>,
     module_loader: Option<ExternalModuleLoader>,
 }
@@ -83,21 +105,20 @@ const DEFAULT_TRANSPORT_BUFFER_SIZE: usize = 16 * 1024;
 
 impl<S> SandboxBuilder<S> {
     fn with_source(source: S) -> Self {
-        let mut config = SandboxConfiguration::default();
-        config.set_scratch_size(MIN_SCRATCH_SIZE);
-
         Self {
             source,
-            base_config: config,
+            #[cfg(target_os = "linux")]
+            interrupt_offset: HyperlightSandboxBuilder::INTERRUPT_VCPU_SIGRTMIN_OFFSET,
+            #[cfg(any(kvm, mshv3, hvf))]
+            interrupt_retry_delay: HyperlightSandboxBuilder::DEFAULT_INTERRUPT_RETRY_DELAY,
+            guest_scratch_size: MIN_SCRATCH_SIZE,
             #[cfg(crashdump)]
             guest_core_dump: None,
             #[cfg(gdb)]
             guest_debug_info: None,
             host_print_fn: None,
-            input_transport_buffer_size: DEFAULT_TRANSPORT_BUFFER_SIZE,
-            output_transport_buffer_size: DEFAULT_TRANSPORT_BUFFER_SIZE,
-            requested_input_pool_pages: None,
-            requested_output_pool_pages: None,
+            input_transport: TransportConfig::default(),
+            output_transport: TransportConfig::default(),
             host_function_modules: Vec::new(),
             module_loader: None,
         }
@@ -149,8 +170,13 @@ impl<S> SandboxBuilder<S> {
     /// Returns Ok(()) if the offset is valid, or an error if it exceeds the maximum real-time signal number.
     #[cfg(target_os = "linux")]
     pub fn set_interrupt_vcpu_sigrtmin_offset(&mut self, offset: u8) -> Result<()> {
-        self.base_config
-            .set_interrupt_vcpu_sigrtmin_offset(offset)?;
+        if libc::SIGRTMIN() + i32::from(offset) > libc::SIGRTMAX() {
+            return Err(new_error!(
+                "Invalid SIGRTMIN offset: {}. It exceeds the maximum real-time signal number.",
+                offset
+            ));
+        }
+        self.interrupt_offset = offset;
         Ok(())
     }
 
@@ -161,7 +187,21 @@ impl<S> SandboxBuilder<S> {
     /// (KVM and MSHV on Linux, Hypervisor.framework on macOS).
     #[cfg(any(kvm, mshv3, hvf))]
     pub fn with_interrupt_retry_delay(mut self, delay: Duration) -> Self {
-        self.base_config.set_interrupt_retry_delay(delay);
+        self.interrupt_retry_delay = delay;
+        self
+    }
+
+    /// Replace the requested host-to-guest settings. See [`Self::input_transport`]
+    /// for the effective values.
+    pub fn with_input_transport(mut self, config: TransportConfig) -> Self {
+        self.input_transport = config;
+        self
+    }
+
+    /// Replace the requested guest-to-host settings. See [`Self::output_transport`]
+    /// for the effective values.
+    pub fn with_output_transport(mut self, config: TransportConfig) -> Self {
+        self.output_transport = config;
         self
     }
 
@@ -172,7 +212,7 @@ impl<S> SandboxBuilder<S> {
     /// Smaller budgets are raised to this minimum: nine pages with the default
     /// 16 KiB transport buffers.
     pub fn with_output_transport_pool_pages(mut self, pages: usize) -> Self {
-        self.requested_output_pool_pages = Some(pages);
+        self.output_transport.pool_pages = Some(pages);
 
         self
     }
@@ -183,7 +223,7 @@ impl<S> SandboxBuilder<S> {
     /// control traffic. Smaller budgets are raised to this minimum: eight pages
     /// with the default 16 KiB transport buffers.
     pub fn with_input_transport_pool_pages(mut self, pages: usize) -> Self {
-        self.requested_input_pool_pages = Some(pages);
+        self.input_transport.pool_pages = Some(pages);
 
         self
     }
@@ -197,7 +237,7 @@ impl<S> SandboxBuilder<S> {
     /// Pool and descriptor sizing is deferred to configuration resolution,
     /// preserving explicit page budgets or the default message capacity.
     pub fn with_output_transport_buffer_size(mut self, size: usize) -> Self {
-        self.output_transport_buffer_size = size;
+        self.output_transport.buffer_size = size;
 
         self
     }
@@ -210,7 +250,7 @@ impl<S> SandboxBuilder<S> {
     /// Pool and descriptor sizing is deferred to configuration resolution,
     /// preserving explicit page budgets or the default message capacity.
     pub fn with_input_transport_buffer_size(mut self, size: usize) -> Self {
-        self.input_transport_buffer_size = size;
+        self.input_transport.buffer_size = size;
 
         self
     }
@@ -223,21 +263,8 @@ impl<S> SandboxBuilder<S> {
     ///
     /// Defaults to 5 MiB. Smaller values are raised to this minimum.
     pub fn with_guest_scratch_size(mut self, guest_scratch_size: usize) -> Self {
-        self.base_config
-            .set_scratch_size(guest_scratch_size.max(MIN_SCRATCH_SIZE));
+        self.guest_scratch_size = guest_scratch_size.max(MIN_SCRATCH_SIZE);
         self
-    }
-
-    /// Get an owned snapshot of the effective configuration used by
-    /// [`SandboxBuilder::build`] for a new sandbox.
-    ///
-    /// Resolves transport sizes without changing the builder. Modifying the
-    /// returned value does not affect subsequent configuration or builds.
-    pub fn get_config(&self) -> SandboxConfiguration {
-        let mut config = self.base_config;
-        self.configure_transport(&mut config);
-
-        config
     }
 
     /// Enable or disable crashdump generation for the sandbox
@@ -245,7 +272,6 @@ impl<S> SandboxBuilder<S> {
     /// This requires the `crashdump` feature to be enabled
     #[cfg(crashdump)]
     pub fn with_crashdump_enabled(mut self, enabled: bool) -> Self {
-        self.base_config.set_guest_core_dump(enabled);
         self.guest_core_dump = Some(enabled);
         self
     }
@@ -269,53 +295,54 @@ impl<S> SandboxBuilder<S> {
     #[cfg(gdb)]
     pub fn with_debugging_enabled(mut self, port: u16) -> Self {
         let debug_info = hyperlight_host::sandbox::config::DebugInfo { port };
-        self.base_config.set_guest_debug_info(debug_info);
         self.guest_debug_info = Some(debug_info);
         self
     }
 
-    /// Normalizes buffer sizes and pool budgets, and sizes descriptor queues
-    /// from the complete buffer counts.
-    /// Reserves a control spare and room for simultaneous callback requests/replies.
-    ///
-    /// Saturating arithmetic leaves unrepresentable pool sizes for Hyperlight's
-    /// checked layout validation to reject at build time.
-    fn configure_transport(&self, config: &mut SandboxConfiguration) {
-        config.set_h2g_buffer_size(self.input_transport_buffer_size);
-        config.set_g2h_buffer_size(self.output_transport_buffer_size);
-
-        let inbufsz = config.get_h2g_buffer_size();
-        let outbufsz = config.get_g2h_buffer_size();
-
-        let input_pages = match self.requested_input_pool_pages {
-            Some(pages) => pages.max(Self::pages_for_buffers(2, inbufsz)),
+    /// Effective host-to-guest settings for a new sandbox, including the control spare.
+    pub fn input_transport(&self) -> QueueConfig {
+        let buffer_size = self.input_transport.effective_buffer_size();
+        let pool_pages = match self.input_transport.pool_pages {
+            Some(pages) => pages.max(Self::pages_for_buffers(2, buffer_size)),
             None => Self::pages_for_buffers(
-                DEFAULT_TRANSPORT_MESSAGE_CAPACITY.div_ceil(inbufsz) + 1,
-                inbufsz,
+                DEFAULT_TRANSPORT_MESSAGE_CAPACITY.div_ceil(buffer_size) + 1,
+                buffer_size,
             ),
         };
-        let output_pages = match self.requested_output_pool_pages {
-            Some(pages) => pages.max(1 + Self::pages_for_buffers(2, outbufsz)),
+        let buffers = pool_pages.saturating_mul(PAGE_SIZE) / buffer_size;
+        QueueConfig {
+            buffer_size,
+            pool_pages,
+            queue_size: Self::descriptor_count(buffers, QueueConfig::DEFAULT_HOST_TO_GUEST),
+        }
+    }
+
+    /// Effective guest-to-host settings for a new sandbox, including the small-buffer page.
+    pub fn output_transport(&self) -> QueueConfig {
+        let buffer_size = self.output_transport.effective_buffer_size();
+        let pool_pages = match self.output_transport.pool_pages {
+            Some(pages) => pages.max(1 + Self::pages_for_buffers(2, buffer_size)),
             None => {
                 1 + Self::pages_for_buffers(
-                    2 * DEFAULT_TRANSPORT_MESSAGE_CAPACITY.div_ceil(outbufsz),
-                    outbufsz,
+                    2 * DEFAULT_TRANSPORT_MESSAGE_CAPACITY.div_ceil(buffer_size),
+                    buffer_size,
                 )
             }
         };
+        let buffers =
+            (pool_pages - 1).saturating_mul(PAGE_SIZE) / buffer_size + G2H_LOWER_SLOT_COUNT;
+        QueueConfig {
+            buffer_size,
+            pool_pages,
+            queue_size: Self::descriptor_count(buffers, QueueConfig::DEFAULT_GUEST_TO_HOST),
+        }
+    }
 
-        config.set_h2g_pool_pages(input_pages);
-        config.set_g2h_pool_pages(output_pages);
-
-        let input_buffers = input_pages.saturating_mul(PAGE_SIZE) / inbufsz;
-
-        // Exclude the small-buffer page when counting large buffers, then add
-        // its G2H_LOWER_SLOT_COUNT small buffers. Each buffer needs a descriptor.
-        let output_buffers =
-            (output_pages - 1).saturating_mul(PAGE_SIZE) / outbufsz + G2H_LOWER_SLOT_COUNT;
-
-        config.set_h2g_queue_size(input_buffers.max(SandboxConfiguration::DEFAULT_H2G_QUEUE_SIZE));
-        config.set_g2h_queue_size(output_buffers.max(SandboxConfiguration::DEFAULT_G2H_QUEUE_SIZE));
+    fn descriptor_count(buffers: usize, defaults: QueueConfig) -> usize {
+        // Hyperlight virtqueues use a power-of-two size capped at 32768 descriptors.
+        buffers
+            .clamp(defaults.queue_size, 32768)
+            .next_power_of_two()
     }
 
     /// Rounds the combined buffer storage up to pages, saturating on overflow.
@@ -330,23 +357,29 @@ impl SandboxBuilder<NewSandbox> {
         Self::with_source(NewSandbox)
     }
 
-    /// Build the ProtoJSSandbox
+    /// Prepare a fresh sandbox. Guest construction and startup happen in
+    /// [`ProtoJSSandbox::load_runtime`], which reports any errors from those steps.
     pub fn build(self) -> Result<ProtoJSSandbox> {
         if !is_hypervisor_present() {
             return Err(HyperlightError::NoHypervisorFound());
         }
 
-        let config = self.get_config();
+        let builder = self.apply_runtime_config(HyperlightSandboxBuilder::from_bytes(
+            super::JSRUNTIME.to_vec(),
+        ))?;
+        let mut builder = builder
+            .host_to_guest_queue(self.input_transport())
+            .guest_to_host_queue(self.output_transport())
+            .scratch_size(self.guest_scratch_size)
+            .host_function("CurrentTimeMicros", current_time_micros);
+        if let Some(host_print_fn) = self.host_print_fn {
+            builder = builder.host_print(host_print_fn);
+        }
+        if let Some(module_loader) = self.module_loader {
+            builder = module_loader.apply(builder);
+        }
         let host_modules = host_modules_by_name(self.host_function_modules)?;
-        let guest_binary = GuestBinary::Buffer(super::JSRUNTIME.to_vec());
-        let proto_js_sandbox = ProtoJSSandbox::new(
-            guest_binary,
-            Some(config),
-            self.host_print_fn,
-            host_modules,
-            self.module_loader,
-        )?;
-        Ok(proto_js_sandbox)
+        Ok(ProtoJSSandbox::new(builder, host_modules))
     }
 }
 
@@ -412,11 +445,9 @@ impl<S> SandboxBuilder<S> {
         builder: HyperlightSandboxBuilder,
     ) -> Result<HyperlightSandboxBuilder> {
         #[cfg(target_os = "linux")]
-        let builder = builder.interrupt_vcpu_sigrtmin_offset(
-            self.base_config.get_interrupt_vcpu_sigrtmin_offset(),
-        )?;
-        #[cfg(any(kvm, mshv3))]
-        let builder = builder.interrupt_retry_delay(self.base_config.get_interrupt_retry_delay());
+        let builder = builder.interrupt_vcpu_sigrtmin_offset(self.interrupt_offset)?;
+        #[cfg(any(kvm, mshv3, hvf))]
+        let builder = builder.interrupt_retry_delay(self.interrupt_retry_delay);
         #[cfg(crashdump)]
         let builder = match self.guest_core_dump {
             Some(enabled) => builder.guest_core_dump(enabled),
@@ -437,10 +468,46 @@ impl Default for SandboxBuilder<NewSandbox> {
     }
 }
 
-#[cfg(all(test, any(kvm, mshv3)))]
+#[cfg(test)]
 mod tests {
     use super::*;
 
+    #[test]
+    fn transport_pool_budgets_follow_clamped_buffer_sizes() {
+        let builder = SandboxBuilder::new()
+            .with_output_transport_pool_pages(1)
+            .with_input_transport_pool_pages(100)
+            .with_input_transport(TransportConfig {
+                buffer_size: 0,
+                pool_pages: None,
+            })
+            .with_output_transport_buffer_size(32 * 1024);
+        assert_eq!(builder.input_transport().buffer_size, 256);
+        assert_eq!(builder.input_transport().pool_pages, 5);
+        assert_eq!(builder.output_transport().pool_pages, 17);
+    }
+
+    #[test]
+    fn explicit_output_budget_is_preserved_when_resizing_buffers() {
+        let builder = SandboxBuilder::new()
+            .with_output_transport(TransportConfig {
+                pool_pages: Some(81),
+                ..Default::default()
+            })
+            .with_output_transport_buffer_size(256);
+        let output = builder.output_transport();
+        assert_eq!(output.pool_pages, 81);
+        assert_eq!(output.queue_size, 2048);
+        assert_eq!(
+            builder
+                .with_output_transport_pool_pages(usize::MAX)
+                .output_transport()
+                .queue_size,
+            32768
+        );
+    }
+
+    #[cfg(any(kvm, mshv3))]
     #[test]
     fn runtime_config_reaches_hyperlight_builder() {
         let mut builder =

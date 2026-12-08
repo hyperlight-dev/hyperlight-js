@@ -22,6 +22,9 @@ mod globals;
 /// Only compiled when building for the Hyperlight VM target.
 #[cfg(hyperlight)]
 mod guest;
+#[cfg(all(test, not(hyperlight)))]
+#[path = "guest/stubs/string.rs"]
+mod guest_string_shims;
 pub mod host;
 mod host_fn;
 /// Native module infrastructure for the JS runtime.

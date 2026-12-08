@@ -11,6 +11,11 @@ Release notes also include GitHub's automatically generated list of merged pull 
 - **Breaking:** Remove the `print_debug` Cargo feature, which Hyperlight no longer
   supports. Use a tracing subscriber to collect debug logs instead.
 
+### Fixed
+
+- Provide temporary ARM64 guest shims for `memchr` and `strchr` while Hyperlight
+  libc is missing its strict-alignment fallbacks.
+
 ## [v0.6.1] - 2026-12-03
 
 ### Fixed

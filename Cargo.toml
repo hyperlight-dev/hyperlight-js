@@ -4,7 +4,7 @@ members = ["src/hyperlight-js", "src/js-host-api", "src/hyperlight-js-runtime", 
 exclude = ["src/hyperlight-js-runtime/tests/fixtures"]
 
 [workspace.package]
-version = "0.6.1"
+version = "0.7.0"
 edition = "2024"
 rust-version = "1.89"
 license = "Apache-2.0"
@@ -18,9 +18,9 @@ hyperlight-host = { git = "https://github.com/hyperlight-dev/hyperlight", branch
 hyperlight-common = { git = "https://github.com/hyperlight-dev/hyperlight", branch = "main", default-features = false }
 hyperlight-guest = { git = "https://github.com/hyperlight-dev/hyperlight", branch = "main" }
 
-hyperlight-js = { version = "0.6.1", path = "src/hyperlight-js" }
-hyperlight-js-runtime = { version = "0.6.1", path = "src/hyperlight-js-runtime" }
-hyperlight-js-common = { version = "0.6.1", path = "src/hyperlight-js-common" }
+hyperlight-js = { version = "0.7.0", path = "src/hyperlight-js" }
+hyperlight-js-runtime = { version = "0.7.0", path = "src/hyperlight-js-runtime" }
+hyperlight-js-common = { version = "0.7.0", path = "src/hyperlight-js-common" }
 
 [profile.dev]
 panic = "abort"

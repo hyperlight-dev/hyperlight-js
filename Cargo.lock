@@ -1547,7 +1547,8 @@ dependencies = [
 [[package]]
 name = "hyperlight-common"
 version = "0.20.0"
-source = "git+https://github.com/hyperlight-dev/hyperlight?branch=main#cdfd9f5d8012fc2e308aececf814b119fae686ab"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "52833f18c8cd3743f80e70388d85b6dbb889dd85d7cd5f394f6bbf925cd267aa"
 dependencies = [
  "anyhow",
  "bitflags 2.13.2",
@@ -1567,7 +1568,8 @@ dependencies = [
 [[package]]
 name = "hyperlight-guest"
 version = "0.20.0"
-source = "git+https://github.com/hyperlight-dev/hyperlight?branch=main#cdfd9f5d8012fc2e308aececf814b119fae686ab"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a91defa22c14e348a7a724b25222dbfe250c6db734ff24e7c6738a0216e4a2ed"
 dependencies = [
  "anyhow",
  "hyperlight-common",
@@ -1580,7 +1582,8 @@ dependencies = [
 [[package]]
 name = "hyperlight-guest-bin"
 version = "0.20.0"
-source = "git+https://github.com/hyperlight-dev/hyperlight?branch=main#cdfd9f5d8012fc2e308aececf814b119fae686ab"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "447de68973904c2bdcc8cfb7169efbb8b9c59f778d59cf82532e4c35d270ffab"
 dependencies = [
  "hyperlight-common",
  "hyperlight-guest",
@@ -1597,7 +1600,8 @@ dependencies = [
 [[package]]
 name = "hyperlight-guest-macro"
 version = "0.20.0"
-source = "git+https://github.com/hyperlight-dev/hyperlight?branch=main#cdfd9f5d8012fc2e308aececf814b119fae686ab"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "882388cc65ec4038e48fd70613fae13f7801a8b274474e52be08797b64f62215"
 dependencies = [
  "proc-macro-crate",
  "proc-macro2",
@@ -1608,7 +1612,8 @@ dependencies = [
 [[package]]
 name = "hyperlight-guest-tracing"
 version = "0.20.0"
-source = "git+https://github.com/hyperlight-dev/hyperlight?branch=main#cdfd9f5d8012fc2e308aececf814b119fae686ab"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "05850bd7401c15e74df5481334df79aa157883eb1f6c138efa1d14f78aafe603"
 dependencies = [
  "hyperlight-common",
  "spin",
@@ -1619,7 +1624,8 @@ dependencies = [
 [[package]]
 name = "hyperlight-host"
 version = "0.20.0"
-source = "git+https://github.com/hyperlight-dev/hyperlight?branch=main#cdfd9f5d8012fc2e308aececf814b119fae686ab"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "4182544125f8b5af26afd8f1e416538ec5385f68ff3a9db296187d6fb47f0dba"
 dependencies = [
  "anyhow",
  "bindgen 0.73.2",
@@ -1749,7 +1755,8 @@ dependencies = [
 [[package]]
 name = "hyperlight-libc"
 version = "0.20.0"
-source = "git+https://github.com/hyperlight-dev/hyperlight?branch=main#cdfd9f5d8012fc2e308aececf814b119fae686ab"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "809eaea69376534546c60f6a1f07634f0dacc5ef5146d53fb388c67ac5316b6e"
 dependencies = [
  "anyhow",
  "bindgen 0.73.2",

@@ -6,14 +6,17 @@ Release notes also include GitHub's automatically generated list of merged pull 
 
 ## [Prerelease] - Unreleased
 
+## [v0.7.0] - 2026-12-09
+
 ### Changed
 
+- **Breaking:** Upgrade Hyperlight from 0.19 to
+  [0.20.0](https://github.com/hyperlight-dev/hyperlight/releases/tag/v0.20.0)
+  (snapshot ABI 12). Recreate persisted snapshots with the new runtime and
+  rebuild custom guests, including native modules.
 - **Breaking (Rust):** Remove `SandboxBuilder::get_config()` and the
-  `SandboxConfiguration` re-export. Read effective transport settings directly
-  with `builder.input_transport()` and `builder.output_transport()`, which return
-  `QueueConfig` values. Set either direction with `with_input_transport(TransportConfig)`
-  or `with_output_transport(TransportConfig)`; `pool_pages: None` selects automatic
-  sizing. The existing per-field setters are unchanged.
+  `SandboxConfiguration` re-export. Use `input_transport()` and `output_transport()`
+  to read effective queue settings. Existing per-field setters are unchanged.
 - **Breaking:** Remove the `print_debug` Cargo feature, which Hyperlight no longer
   supports. Use a tracing subscriber to collect debug logs instead.
 
@@ -125,6 +128,7 @@ Release notes also include GitHub's automatically generated list of merged pull 
 - Remove an unsupported toolchain input from CI setup.
   ([#405](https://github.com/hyperlight-dev/hyperlight-js/pull/405))
 
-[Prerelease]: https://github.com/hyperlight-dev/hyperlight-js/compare/v0.6.1...HEAD
+[Prerelease]: https://github.com/hyperlight-dev/hyperlight-js/compare/v0.7.0...HEAD
+[v0.7.0]: https://github.com/hyperlight-dev/hyperlight-js/compare/v0.6.1...v0.7.0
 [v0.6.1]: https://github.com/hyperlight-dev/hyperlight-js/compare/v0.6.0...v0.6.1
 [v0.6.0]: https://github.com/hyperlight-dev/hyperlight-js/compare/v0.5.0...v0.6.0

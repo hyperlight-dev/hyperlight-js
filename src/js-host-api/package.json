@@ -38,7 +38,7 @@
   },
   "license": "Apache-2.0",
   "optionalDependencies": {
-    "@hyperlight-dev/js-host-api-darwin-arm64": "0.5.0",
+    "@hyperlight-dev/js-host-api-darwin-arm64": "0.6.1",
     "@hyperlight-dev/js-host-api-linux-arm64-gnu": "0.5.0",
     "@hyperlight-dev/js-host-api-linux-x64-gnu": "0.5.0",
     "@hyperlight-dev/js-host-api-linux-x64-musl": "0.5.0",

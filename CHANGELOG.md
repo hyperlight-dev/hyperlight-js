@@ -6,6 +6,13 @@ Release notes also include GitHub's automatically generated list of merged pull 
 
 ## [Prerelease] - Unreleased
 
+### Fixed
+
+- Back `Math.random` with libc `rand()` so it is reseeded on snapshot
+  restore. Previously every restore replayed the sequence captured in the
+  snapshot. Snapshots saved by earlier versions keep the old behavior and must
+  be recreated. ([#516](https://github.com/hyperlight-dev/hyperlight-js/pull/516))
+
 ## [v0.7.0] - 2026-12-09
 
 ### Changed

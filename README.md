@@ -29,17 +29,42 @@ For Ubuntu:
 ```bash
     wget https://apt.llvm.org/llvm.sh 
     chmod +x ./llvm.sh
-    sudo ./llvm.sh 18 all
-    sudo ln -s /usr/lib/llvm-18/bin/clang-cl /usr/bin/clang-cl
-    sudo ln -s /usr/lib/llvm-18/bin/llvm-lib /usr/bin/llvm-lib
+    sudo ./llvm.sh 23 all
+    sudo ln -s /usr/lib/llvm-23/bin/clang-cl /usr/bin/clang-cl
+    sudo ln -s /usr/lib/llvm-23/bin/llvm-lib /usr/bin/llvm-lib
 ```
 
 For Azure Linux:
 
-```bash
-    sudo dnf remove clang -y|| true
-    sudo dnf install clang18 -y
-    sudo dnf install clang18-tools-extra -y
+```bash  
+    LLVM_VERSION="23.1.7"  
+    # x86_64 
+    LLVM_SHA256="18d3b71c62d87d2593e10fb8043b2c7484f3467fd2628c0055ff4629bfe48d78"
+    # aarch64
+    LLVM_SHA256="66cef051e42dd9b131130495079886549a51c6c03766636a7ec3d505c04ff153"
+    case "$(uname -m)" in
+        x86_64) LLVM_ARCH=X64 ;;
+        aarch64) LLVM_ARCH=ARM64 ;;
+    esac
+    
+    LLVM_PREFIX=/opt/llvm
+    export LIBCLANG_PATH="$LLVM_PREFIX/lib"
+    LLVM_TEMP=$(mktemp -d)
+    LLVM_ARCHIVE="LLVM-${LLVM_VERSION}-Linux-${LLVM_ARCH}.tar.xz"
+    LLVM_URL="https://github.com/llvm/llvm-project/releases/download/llvmorg-${LLVM_VERSION}/${LLVM_ARCHIVE}"
+    curl --proto '=https' --tlsv1.2 --retry 10 --retry-connrefused --location --silent --show-error --fail \
+        "$LLVM_URL" -o "$LLVM_TEMP/llvm.tar.xz"
+    echo "$LLVM_SHA256  $LLVM_TEMP/llvm.tar.xz" | sha256sum --check --strict
+    mkdir -p "$LLVM_PREFIX"
+    tar -xJf "$LLVM_TEMP/llvm.tar.xz" -C "$LLVM_PREFIX" --strip-components=1
+    
+    for tool in clang clang++ clang-format clang-tidy clangd ld.lld lld llvm-ar llvm-config llvm-objcopy llvm-objdump llvm-readelf; do
+        ln -sfn "$LLVM_PREFIX/bin/$tool" "/usr/local/bin/$tool"
+        if [[ "$tool" != lld ]]; then
+            "$LLVM_PREFIX/bin/$tool" --version
+        fi
+    done  
+    rm -rf "$LLVM_TEMP"
 ```
 
 For macOS:
@@ -48,8 +73,8 @@ For macOS:
     xcode-select --install
 ```
 
-`cargo-hyperlight` 0.1.14 searches `PATH` for `llvm-ar`; otherwise it may find
-Apple's incompatible archiver. Add a provisioned compatible LLVM installation
+`cargo-hyperlight` searches `PATH` for `llvm-ar`; otherwise it may find
+Apple's incompatible archiver. Add a provisioned compatible LLVM installation (v 23)
 to `PATH`, or add the active Rust toolchain's LLVM directory:
 
 ```bash
@@ -66,7 +91,7 @@ to `PATH`, or add the active Rust toolchain's LLVM directory:
 | Host OS | Architecture | Hypervisor |
 | ------- | ------------ | ---------- |
 | Linux   | x86_64       | KVM or MSHV |
-| Linux   | aarch64      | KVM |
+| Linux   | aarch64      | KVM or MSHV |
 | Windows | x86_64       | Windows Hypervisor Platform (WHP) |
 | Windows | aarch64      | Windows Hypervisor Platform (WHP) |
 | macOS   | aarch64      | Hypervisor.framework |

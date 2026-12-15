@@ -77,9 +77,6 @@ to `PATH`, or add the active Rust toolchain's LLVM directory:
 The guest runs on the same architecture as the host, so an aarch64 host builds
 and runs an `aarch64-hyperlight-none` guest.
 
-Note that MSHV is x86_64-only in practice: `hyperlight-host` compiles an aarch64
-MSHV backend, but it is a stub whose hypervisor detection always reports absent.
-
 ## Building
 
 To build the project, run:

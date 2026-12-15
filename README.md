@@ -29,18 +29,21 @@ For Ubuntu:
 ```bash
     wget https://apt.llvm.org/llvm.sh 
     chmod +x ./llvm.sh
-    sudo ./llvm.sh 18 all
-    sudo ln -s /usr/lib/llvm-18/bin/clang-cl /usr/bin/clang-cl
-    sudo ln -s /usr/lib/llvm-18/bin/llvm-lib /usr/bin/llvm-lib
+    sudo ./llvm.sh 23 all
+    sudo ln -s /usr/lib/llvm-23/bin/clang-cl /usr/bin/clang-cl
+    sudo ln -s /usr/lib/llvm-23/bin/llvm-lib /usr/bin/llvm-lib
 ```
 
-For Azure Linux:
+For Azure Linux, run the [LLVM installer](dev/install-llvm.sh) from the repository root:
 
 ```bash
-    sudo dnf remove clang -y|| true
-    sudo dnf install clang18 -y
-    sudo dnf install clang18-tools-extra -y
+    bash dev/install-llvm.sh
+    export LIBCLANG_PATH=/opt/llvm/lib
 ```
+
+The script installs LLVM 23.1.7 for x86_64 or aarch64 in `/opt/llvm`.
+It verifies the archive checksum before installation and uses `sudo` to
+write there and create tool symlinks in `/usr/local/bin`.
 
 For macOS:
 
@@ -48,8 +51,8 @@ For macOS:
     xcode-select --install
 ```
 
-`cargo-hyperlight` 0.1.14 searches `PATH` for `llvm-ar`; otherwise it may find
-Apple's incompatible archiver. Add a provisioned compatible LLVM installation
+`cargo-hyperlight` searches `PATH` for `llvm-ar`; otherwise it may find
+Apple's incompatible archiver. Add a provisioned compatible LLVM installation (v 23)
 to `PATH`, or add the active Rust toolchain's LLVM directory:
 
 ```bash
@@ -66,16 +69,13 @@ to `PATH`, or add the active Rust toolchain's LLVM directory:
 | Host OS | Architecture | Hypervisor |
 | ------- | ------------ | ---------- |
 | Linux   | x86_64       | KVM or MSHV |
-| Linux   | aarch64      | KVM |
+| Linux   | aarch64      | KVM or MSHV |
 | Windows | x86_64       | Windows Hypervisor Platform (WHP) |
 | Windows | aarch64      | Windows Hypervisor Platform (WHP) |
 | macOS   | aarch64      | Hypervisor.framework |
 
 The guest runs on the same architecture as the host, so an aarch64 host builds
 and runs an `aarch64-hyperlight-none` guest.
-
-Note that MSHV is x86_64-only in practice: `hyperlight-host` compiles an aarch64
-MSHV backend, but it is a stub whose hypervisor detection always reports absent.
 
 ## Building
 

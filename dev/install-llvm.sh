@@ -6,7 +6,7 @@ LLVM_PREFIX=/opt/llvm
 
 case "$(uname -m)" in
     x86_64)
-        LLVM_ARCH=X86_64
+        LLVM_ARCH=X64
         LLVM_SHA256="18d3b71c62d87d2593e10fb8043b2c7484f3467fd2628c0055ff4629bfe48d78"
         ;;
     aarch64)

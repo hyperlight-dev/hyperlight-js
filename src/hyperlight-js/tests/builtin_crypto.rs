@@ -18,6 +18,34 @@ limitations under the License.
 use hyperlight_js::{SandboxBuilder, Script};
 
 #[test]
+fn invalid_base64_error_is_catchable() {
+    let handler = Script::from_content(
+        r#"
+        function handler() {
+            try {
+                String.bytesFrom("!", "base64url");
+            } catch (error) {
+                return true;
+            }
+            return false;
+        }
+        "#,
+    );
+    let mut sandbox = SandboxBuilder::new()
+        .build()
+        .unwrap()
+        .load_runtime()
+        .unwrap();
+    sandbox.add_handler("handler", handler).unwrap();
+    let result = sandbox
+        .get_loaded_sandbox()
+        .unwrap()
+        .handle_event("handler", "{}".into(), None)
+        .unwrap();
+    assert_eq!(result, "true");
+}
+
+#[test]
 fn crypto_create_hmac() {
     let handler = Script::from_content(
         r#"

@@ -46,7 +46,7 @@ fn bytes_from<'js>(
             let string = JsString::from_str(ctx, bytes)?;
             Ok(string)
         }
-        Err(e) => Err(Exception::throw_internal(&ctx, &e.to_string())),
+        Err(e) => Err(Exception::throw_message(&ctx, &e.to_string())),
     }
 }
 

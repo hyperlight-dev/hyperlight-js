@@ -424,7 +424,7 @@ dependencies = [
 [[package]]
 name = "hyperlight-common"
 version = "0.20.0"
-source = "git+https://github.com/hyperlight-dev/hyperlight?branch=main#cdfd9f5d8012fc2e308aececf814b119fae686ab"
+source = "git+https://github.com/hyperlight-dev/hyperlight?branch=main#36fae7108bac32544807265fc4935b9567ba6c27"
 dependencies = [
  "anyhow",
  "bitflags",
@@ -443,7 +443,7 @@ dependencies = [
 [[package]]
 name = "hyperlight-guest"
 version = "0.20.0"
-source = "git+https://github.com/hyperlight-dev/hyperlight?branch=main#cdfd9f5d8012fc2e308aececf814b119fae686ab"
+source = "git+https://github.com/hyperlight-dev/hyperlight?branch=main#36fae7108bac32544807265fc4935b9567ba6c27"
 dependencies = [
  "anyhow",
  "hyperlight-common",
@@ -455,7 +455,7 @@ dependencies = [
 [[package]]
 name = "hyperlight-guest-bin"
 version = "0.20.0"
-source = "git+https://github.com/hyperlight-dev/hyperlight?branch=main#cdfd9f5d8012fc2e308aececf814b119fae686ab"
+source = "git+https://github.com/hyperlight-dev/hyperlight?branch=main#36fae7108bac32544807265fc4935b9567ba6c27"
 dependencies = [
  "hyperlight-common",
  "hyperlight-guest",
@@ -472,7 +472,7 @@ dependencies = [
 [[package]]
 name = "hyperlight-guest-macro"
 version = "0.20.0"
-source = "git+https://github.com/hyperlight-dev/hyperlight?branch=main#cdfd9f5d8012fc2e308aececf814b119fae686ab"
+source = "git+https://github.com/hyperlight-dev/hyperlight?branch=main#36fae7108bac32544807265fc4935b9567ba6c27"
 dependencies = [
  "proc-macro-crate",
  "proc-macro2",
@@ -483,7 +483,7 @@ dependencies = [
 [[package]]
 name = "hyperlight-guest-tracing"
 version = "0.20.0"
-source = "git+https://github.com/hyperlight-dev/hyperlight?branch=main#cdfd9f5d8012fc2e308aececf814b119fae686ab"
+source = "git+https://github.com/hyperlight-dev/hyperlight?branch=main#36fae7108bac32544807265fc4935b9567ba6c27"
 dependencies = [
  "hyperlight-common",
  "spin",
@@ -525,7 +525,7 @@ dependencies = [
 [[package]]
 name = "hyperlight-libc"
 version = "0.20.0"
-source = "git+https://github.com/hyperlight-dev/hyperlight?branch=main#cdfd9f5d8012fc2e308aececf814b119fae686ab"
+source = "git+https://github.com/hyperlight-dev/hyperlight?branch=main#36fae7108bac32544807265fc4935b9567ba6c27"
 dependencies = [
  "anyhow",
  "bindgen 0.73.2",
@@ -762,9 +762,9 @@ dependencies = [
 
 [[package]]
 name = "rquickjs"
-version = "0.14.0"
+version = "0.15.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a0a22bf72f515cc4189dd7c63d016f6de92a11eee98ddf7dd64794198f6eb34e"
+checksum = "7a4dcc7db1e888829a16605ecec1c3a9a77aced8f768f2edd8206aabfeeef5eb"
 dependencies = [
  "rquickjs-core",
  "rquickjs-macro",
@@ -772,9 +772,9 @@ dependencies = [
 
 [[package]]
 name = "rquickjs-core"
-version = "0.14.0"
+version = "0.15.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6657979a24d543e5fc66f32cef2f47ca82ce8eb55cec5f7d59a12b7b570bbf24"
+checksum = "4e1d41096cc0f517c0549e590c4aeca7ddde905b5e8db4a30b184210378f5bc5"
 dependencies = [
  "async-lock",
  "hashbrown",
@@ -784,9 +784,9 @@ dependencies = [
 
 [[package]]
 name = "rquickjs-macro"
-version = "0.14.0"
+version = "0.15.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0a2ea9adb03b669c933482ff740b683cd36be7cef23891657a8ccb850401d286"
+checksum = "81590547a29773caee283d5c11185a51d3f3e7b99a311276ec57ffdd15c18e14"
 dependencies = [
  "convert_case",
  "indexmap",
@@ -799,9 +799,9 @@ dependencies = [
 
 [[package]]
 name = "rquickjs-sys"
-version = "0.14.0"
+version = "0.15.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cee271d0eeba64f0915b846cb7ae02e16faf3dfdffdca91731101d9d30fe3423"
+checksum = "a0204d8d85764c3e52c58764a91cfcd962d4f3eeb7cba6f37f570e86d4c3a940"
 dependencies = [
  "bindgen 0.72.1",
  "cc",

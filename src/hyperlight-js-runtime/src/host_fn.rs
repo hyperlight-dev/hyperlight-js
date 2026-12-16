@@ -419,7 +419,7 @@ impl HostFunction {
                             // Use Display chain ({e:#}) instead of Debug struct
                             // ({e:#?}) to keep the message compact and avoid
                             // truncation at the hyperlight guest↔host boundary.
-                            Exception::throw_internal(ctx, &format!("Host function error: {e:#}"))
+                            Exception::throw_message(ctx, &format!("Host function error: {e:#}"))
                         }
                     })
                 },

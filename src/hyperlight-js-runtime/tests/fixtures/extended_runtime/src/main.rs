@@ -35,6 +35,14 @@ hyperlight_js_runtime::native_modules! {
 // Register custom globals for the extended runtime.
 fn setup_test_global(ctx: &rquickjs::Ctx<'_>) -> rquickjs::Result<()> {
     ctx.eval::<(), _>("globalThis.CUSTOM_GLOBAL_TEST = 42;")?;
+    #[cfg(hyperlight)]
+    ctx.globals().set(
+        "TEST_HOST_ENTROPY",
+        rquickjs::function::Func::from(|| {
+            let mut bytes = [0u8; 32];
+            unsafe { hyperlight_getentropy(bytes.as_mut_ptr(), bytes.len()) == 0 }
+        }),
+    )?;
     Ok(())
 }
 
@@ -89,6 +97,7 @@ fn main() -> anyhow::Result<()> {
 #[cfg(hyperlight)]
 unsafe extern "C" {
     fn hyperlight_main();
+    fn hyperlight_getentropy(buf: *mut u8, len: usize) -> u32;
 }
 
 #[cfg(hyperlight)]

@@ -72,11 +72,11 @@ pub type HyperlightError = hyperlight_host::HyperlightError;
 pub use hyperlight_host::hypervisor::InterruptHandle;
 /// The container to store the value of a single parameter to a guest
 /// function.
-pub type ParameterValue = hyperlight_host::func::ParameterValue;
+pub type ParameterValue = hyperlight_host::func::Value;
 /// The container to store the return value from a guest function call.
-pub type ReturnValue = hyperlight_host::func::ReturnValue;
+pub type ReturnValue = hyperlight_host::func::Value;
 /// The type of the return value from a guest function call.
-pub type ReturnType = hyperlight_host::func::ReturnType;
+pub type ReturnType = hyperlight_host::func::ValueType;
 pub use hyperlight_host::sandbox::SandboxStatus;
 pub use hyperlight_host::QueueConfig;
 /// Module resolution and loading functionality.

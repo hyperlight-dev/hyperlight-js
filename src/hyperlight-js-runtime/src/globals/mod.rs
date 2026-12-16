@@ -17,6 +17,8 @@ use rquickjs::Ctx;
 
 mod console;
 mod freeze;
+#[cfg(hyperlight)]
+mod math;
 mod print;
 mod require;
 mod string;
@@ -27,6 +29,8 @@ pub fn setup(ctx: &Ctx<'_>) -> rquickjs::Result<()> {
     print::setup(ctx)?;
     console::setup(ctx)?;
     require::setup(ctx)?;
+    #[cfg(hyperlight)]
+    math::setup(ctx)?;
     Ok(())
 }
 

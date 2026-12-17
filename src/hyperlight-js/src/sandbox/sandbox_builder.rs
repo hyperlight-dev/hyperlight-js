@@ -22,6 +22,8 @@ use hyperlight_host::{
     is_hypervisor_present, new_error, HyperlightError, QueueConfig, Result,
     SandboxBuilder as HyperlightSandboxBuilder,
 };
+use rand::rngs::SysRng;
+use rand::TryRng;
 
 use super::host_fn::{
     host_function_dispatch, host_function_manifest, host_modules_by_name, HostFunctionModule,
@@ -102,6 +104,20 @@ const DEFAULT_TRANSPORT_MESSAGE_CAPACITY: usize = 16 * 1024;
 
 /// Default capacity of each full-size transport buffer.
 const DEFAULT_TRANSPORT_BUFFER_SIZE: usize = 16 * 1024;
+
+const MAX_ENTROPY_BYTES: usize = 256;
+
+fn host_get_entropy(length: i32) -> Result<Vec<u8>> {
+    let length = usize::try_from(length)
+        .ok()
+        .filter(|&length| length <= MAX_ENTROPY_BYTES)
+        .ok_or_else(|| new_error!("Invalid entropy length: {}", length))?;
+    let mut bytes = vec![0; length];
+    SysRng
+        .try_fill_bytes(&mut bytes)
+        .map_err(|error| new_error!("Host entropy failed: {}", error))?;
+    Ok(bytes)
+}
 
 impl<S> SandboxBuilder<S> {
     fn with_source(source: S) -> Self {
@@ -444,6 +460,7 @@ impl<S> SandboxBuilder<S> {
         &self,
         builder: HyperlightSandboxBuilder,
     ) -> Result<HyperlightSandboxBuilder> {
+        let builder = builder.host_function("HostGetEntropy", host_get_entropy);
         #[cfg(target_os = "linux")]
         let builder = builder.interrupt_vcpu_sigrtmin_offset(self.interrupt_offset)?;
         #[cfg(any(kvm, mshv3, hvf))]
@@ -471,6 +488,16 @@ impl Default for SandboxBuilder<NewSandbox> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn host_entropy_validates_lengths() {
+        for length in [0, 1, 255, 256] {
+            assert_eq!(host_get_entropy(length).unwrap().len(), length as usize);
+        }
+        for length in [-1, 257, i32::MAX] {
+            assert!(host_get_entropy(length).is_err());
+        }
+    }
 
     #[test]
     fn transport_pool_budgets_follow_clamped_buffer_sizes() {

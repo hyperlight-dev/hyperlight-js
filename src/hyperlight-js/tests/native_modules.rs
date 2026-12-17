@@ -30,6 +30,44 @@ limitations under the License.
 
 use hyperlight_js::{OciTag, SandboxBuilder, Script, Snapshot};
 
+#[test]
+#[ignore]
+fn custom_native_module_host_entropy_works_before_and_after_snapshot_restore() {
+    let mut sandbox = SandboxBuilder::new()
+        .build()
+        .unwrap()
+        .load_runtime()
+        .unwrap();
+    sandbox
+        .add_handler(
+            "entropy",
+            Script::from_content("function handler() { return TEST_HOST_ENTROPY(); }"),
+        )
+        .unwrap();
+    let mut loaded = sandbox.get_loaded_sandbox().unwrap();
+    let original: Vec<u8> =
+        serde_json::from_str(&loaded.handle_event("entropy", "{}".into(), None).unwrap()).unwrap();
+    assert_eq!(original.len(), 32);
+    assert_ne!(original, [0xa5; 32]);
+
+    let directory = tempfile::tempdir().unwrap();
+    let tag = OciTag::new("entropy-ready").unwrap();
+    loaded
+        .snapshot()
+        .unwrap()
+        .save(directory.path(), &tag)
+        .unwrap();
+    let snapshot =
+        Snapshot::<hyperlight_js::LoadedJSSandbox>::checked_load(directory.path(), tag).unwrap();
+    let mut restored = SandboxBuilder::from_snapshot(snapshot).build().unwrap();
+    let restored_bytes: Vec<u8> =
+        serde_json::from_str(&restored.handle_event("entropy", "{}".into(), None).unwrap())
+            .unwrap();
+    assert_eq!(restored_bytes.len(), 32);
+    assert_ne!(restored_bytes, [0xa5; 32]);
+    assert_ne!(original, restored_bytes);
+}
+
 /// Test that a custom native module ("math") can be imported and used
 /// from a handler running inside the Hyperlight VM.
 #[test]

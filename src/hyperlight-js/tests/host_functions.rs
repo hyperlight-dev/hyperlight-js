@@ -502,11 +502,13 @@ fn register_typed_rejects_binary_args_e2e() {
         r#"
         import * as host from "host";
         function handler(event) {
+            Object.freeze(Error.prototype);
             try {
                 host.add(new Uint8Array([1, 2]), 3);
                 return { error: "should have thrown" };
             } catch (e) {
-                return { caught: true };
+                return { caught: e.name === "Error" && Object.hasOwn(e, "message") &&
+                    e.message.includes("received 1 binary") };
             }
         }
         "#,

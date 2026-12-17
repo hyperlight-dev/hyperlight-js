@@ -533,6 +533,46 @@ fn native_binary_host_function_round_trip() {
     assert_eq!(result, "[1,2,3]");
 }
 
+#[test]
+fn host_error_preserves_long_message_with_frozen_error_prototype() {
+    let mut runtime = hyperlight_js_runtime::JsRuntime::new(NoOpHost).unwrap();
+    let message = "long\0message".repeat(40);
+    let callback_message = message.clone();
+    runtime
+        .register_host_function(
+            "host",
+            "fail",
+            move |_input: String| -> anyhow::Result<()> { anyhow::bail!("{}", callback_message) },
+        )
+        .unwrap();
+    runtime
+        .register_handler(
+            "handler",
+            r#"
+            import { fail } from "host";
+            export function handler() {
+                Object.freeze(Error.prototype);
+                try { fail("input"); } catch (error) {
+                    return { name: error.name, own: Object.hasOwn(error, "message"), message: error.message };
+                }
+            }
+            "#,
+            ".",
+        )
+        .unwrap();
+    let result = runtime
+        .run_handler("handler".into(), "{}".into(), false)
+        .unwrap();
+    let result: serde_json::Value = serde_json::from_str(&result).unwrap();
+    assert_eq!(result["name"], "Error");
+    assert_eq!(result["own"], true);
+    assert!(
+        result["message"].as_str().unwrap().contains(&message),
+        "actual message: {:?}",
+        result["message"]
+    );
+}
+
 // ── custom_globals! tests ──────────────────────────────────────────────────
 
 #[test]

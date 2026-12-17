@@ -183,10 +183,14 @@ impl JsRuntime {
         );
         runtime.set_loader(loader.clone(), loader);
 
-        context.with(|ctx| -> anyhow::Result<()> {
+        let initialization = context.with(|ctx| -> anyhow::Result<()> {
             // we need to install the host loader in the context as the loader uses the context to
             // store some global state needed for module instantiation.
             host_loader.install(&ctx)?;
+
+            let constructor = ctx.globals().get("Error").catch(&ctx)?;
+            ctx.store_userdata(utils::ErrorConstructor(constructor))
+                .map_err(|_| anyhow!("Failed to store Error constructor"))?;
 
             // Step 1: Setup the global objects in the context, so they are available to the handler scripts.
             globals::setup(&ctx).catch(&ctx)?;
@@ -198,7 +202,13 @@ impl JsRuntime {
 
             // Step 3: Freeze built-in globals (handler code can't tamper)
             globals::freeze(&ctx).catch(&ctx)
-        })?;
+        });
+        if let Err(error) = initialization {
+            context.with(|ctx| {
+                let _ = ctx.remove_userdata::<utils::ErrorConstructor>();
+            });
+            return Err(error);
+        }
 
         Ok(Self {
             context,
@@ -408,6 +418,9 @@ impl Drop for JsRuntime {
         // clear handlers to drop Persistent references before Context is dropped
         // otherwise the runtime will abort on drop due to the memory leak.
         self.handlers.clear();
+        self.context.with(|ctx| {
+            let _ = ctx.remove_userdata::<utils::ErrorConstructor>();
+        });
     }
 }
 

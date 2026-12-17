@@ -23,12 +23,19 @@ fn invalid_base64_error_is_catchable() {
         r#"
         function handler() {
             Object.freeze(Error.prototype);
+            Error.prepareStackTrace = error => {
+                const message = error.message;
+                Object.freeze(error);
+                return message;
+            };
+            globalThis.Error = null;
             try {
                 String.bytesFrom("!", "base64url");
             } catch (error) {
                 return error.name === "Error" &&
                     Object.hasOwn(error, "message") &&
-                    error.message.includes("Invalid");
+                    error.message.includes("Invalid") &&
+                    error.stack === error.message && Object.isFrozen(error);
             }
             return false;
         }
@@ -40,12 +47,22 @@ fn invalid_base64_error_is_catchable() {
         .load_runtime()
         .unwrap();
     sandbox.add_handler("handler", handler).unwrap();
-    let result = sandbox
-        .get_loaded_sandbox()
-        .unwrap()
-        .handle_event("handler", "{}".into(), None)
-        .unwrap();
-    assert_eq!(result, "true");
+    let mut loaded = sandbox.get_loaded_sandbox().unwrap();
+    let snapshot = loaded.snapshot().unwrap();
+    assert_eq!(
+        loaded.handle_event("handler", "{}".into(), None).unwrap(),
+        "true"
+    );
+    loaded.restore(snapshot.clone()).unwrap();
+    assert_eq!(
+        loaded.handle_event("handler", "{}".into(), None).unwrap(),
+        "true"
+    );
+    let mut restored = SandboxBuilder::from_snapshot(snapshot).build().unwrap();
+    assert_eq!(
+        restored.handle_event("handler", "{}".into(), None).unwrap(),
+        "true"
+    );
 }
 
 #[test]

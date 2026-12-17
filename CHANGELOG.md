@@ -29,6 +29,10 @@ Release notes also include GitHub's automatically generated list of merged pull 
 
 ### Fixed
 
+- Preserve host callback and base64 error messages when `Error.prepareStackTrace`
+  reads or freezes the error, fixing a regression introduced in
+  [#521](https://github.com/hyperlight-dev/hyperlight-js/pull/521). Recreate
+  persisted snapshots to include the fix.
 - Back `Math.random` with libc `rand()` so it is reseeded on snapshot
   restore. Previously every restore replayed the sequence captured in the
   snapshot. Snapshots saved by earlier versions keep the old behavior and must

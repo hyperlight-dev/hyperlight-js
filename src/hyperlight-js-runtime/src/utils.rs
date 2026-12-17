@@ -15,20 +15,19 @@ limitations under the License.
 */
 use alloc::vec::Vec;
 
-use rquickjs::object::Property;
-use rquickjs::{Ctx, Exception, Result, Value};
+use rquickjs::function::Constructor;
+use rquickjs::{Ctx, Exception, JsLifetime, Result, Value};
+
+#[derive(JsLifetime)]
+pub(crate) struct ErrorConstructor<'js>(pub(crate) Constructor<'js>);
 
 pub(crate) fn throw_error(ctx: &Ctx<'_>, message: &str) -> rquickjs::Error {
-    let raw = unsafe { rquickjs::qjs::JS_NewError(ctx.as_raw().as_ptr()) };
-    if unsafe { rquickjs::qjs::JS_IsException(raw) } {
-        return rquickjs::Error::Exception;
-    }
-    let value = unsafe { Value::from_raw(ctx.clone(), raw) };
-    let Some(error) = value.into_object() else {
-        return Exception::throw_type(ctx, "Failed to create Error");
+    let constructor = match ctx.userdata::<ErrorConstructor>() {
+        Some(constructor) => constructor.0.clone(),
+        None => return Exception::throw_type(ctx, "Error constructor is unavailable"),
     };
-    match error.prop("message", Property::from(message).writable().configurable()) {
-        Ok(()) => ctx.throw(error.into_value()),
+    match constructor.construct::<_, Value>((message,)) {
+        Ok(error) => ctx.throw(error),
         Err(error) => error,
     }
 }

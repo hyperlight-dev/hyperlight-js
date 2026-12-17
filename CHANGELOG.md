@@ -19,8 +19,12 @@ Release notes also include GitHub's automatically generated list of merged pull 
   Recreate persisted snapshots to use the upgraded guest runtime.
   ([#521](https://github.com/hyperlight-dev/hyperlight-js/pull/521))
 - Guest `getentropy` uses hardware entropy when available and otherwise calls
-  a host OS entropy fallback. Host callback and invalid base64 errors are
-  catchable JavaScript errors, including with a frozen `Error.prototype`.
+  a host OS entropy fallback.
+  ([#521](https://github.com/hyperlight-dev/hyperlight-js/pull/521))
+- **Breaking:** Host callback failures and invalid base64 input now throw
+  `Error` instead of `InternalError`. Update handlers that match the old
+  error name or constructor. These errors are catchable even when
+  `Error.prototype` is frozen.
   ([#521](https://github.com/hyperlight-dev/hyperlight-js/pull/521))
 
 ### Fixed

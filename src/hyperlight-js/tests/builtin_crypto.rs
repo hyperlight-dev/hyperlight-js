@@ -22,10 +22,13 @@ fn invalid_base64_error_is_catchable() {
     let handler = Script::from_content(
         r#"
         function handler() {
+            Object.freeze(Error.prototype);
             try {
                 String.bytesFrom("!", "base64url");
             } catch (error) {
-                return true;
+                return error.name === "Error" &&
+                    Object.hasOwn(error, "message") &&
+                    error.message.includes("Invalid");
             }
             return false;
         }

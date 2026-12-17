@@ -15,7 +15,23 @@ limitations under the License.
 */
 use alloc::vec::Vec;
 
-use rquickjs::{Exception, Result, Value};
+use rquickjs::object::Property;
+use rquickjs::{Ctx, Exception, Result, Value};
+
+pub(crate) fn throw_error(ctx: &Ctx<'_>, message: &str) -> rquickjs::Error {
+    let raw = unsafe { rquickjs::qjs::JS_NewError(ctx.as_raw().as_ptr()) };
+    if unsafe { rquickjs::qjs::JS_IsException(raw) } {
+        return rquickjs::Error::Exception;
+    }
+    let value = unsafe { Value::from_raw(ctx.clone(), raw) };
+    let Some(error) = value.into_object() else {
+        return Exception::throw_type(ctx, "Failed to create Error");
+    };
+    match error.prop("message", Property::from(message).writable().configurable()) {
+        Ok(()) => ctx.throw(error.into_value()),
+        Err(error) => error,
+    }
+}
 
 /// Converts a JavaScript value to a byte vector.
 /// The value can be a String, or a Uint8Array

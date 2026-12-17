@@ -6,6 +6,23 @@ Release notes also include GitHub's automatically generated list of merged pull 
 
 ## [Prerelease] - Unreleased
 
+### Changed
+
+- **Breaking:** Rust Hyperlight parameter and return value types are now
+  unified: `ParameterValue` and `ReturnValue` both alias `Value`, and
+  `ReturnType` aliases `ValueType`. The `Void` variants no longer exist; use
+  `()` for calls with no return values. Update code that distinguishes the old
+  enum types. The Node.js API is unchanged.
+  ([#521](https://github.com/hyperlight-dev/hyperlight-js/pull/521))
+- **Breaking:** Custom native runtimes use `rquickjs` 0.15. Update
+  custom runtime dependencies to `rquickjs = "0.15"` and rebuild custom guests.
+  Recreate persisted snapshots to use the upgraded guest runtime.
+  ([#521](https://github.com/hyperlight-dev/hyperlight-js/pull/521))
+- Guest `getentropy` uses hardware entropy when available and otherwise calls
+  a host OS entropy fallback. Host callback and invalid base64 errors are
+  catchable JavaScript errors, including with a frozen `Error.prototype`.
+  ([#521](https://github.com/hyperlight-dev/hyperlight-js/pull/521))
+
 ### Fixed
 
 - Back `Math.random` with libc `rand()` so it is reseeded on snapshot

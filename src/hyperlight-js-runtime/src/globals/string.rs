@@ -20,7 +20,7 @@ use base64::Engine as _;
 use rquickjs::object::Property;
 use rquickjs::{Ctx, Exception, Function, Object, String as JsString, Value};
 
-use crate::utils::as_bytes;
+use crate::utils::{as_bytes, throw_error};
 
 #[rquickjs::function(rename = "bytesFrom")]
 fn bytes_from<'js>(
@@ -46,7 +46,7 @@ fn bytes_from<'js>(
             let string = JsString::from_str(ctx, bytes)?;
             Ok(string)
         }
-        Err(e) => Err(Exception::throw_message(&ctx, &e.to_string())),
+        Err(e) => Err(throw_error(&ctx, &e.to_string())),
     }
 }
 

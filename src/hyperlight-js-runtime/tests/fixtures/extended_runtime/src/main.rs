@@ -39,8 +39,9 @@ fn setup_test_global(ctx: &rquickjs::Ctx<'_>) -> rquickjs::Result<()> {
     ctx.globals().set(
         "TEST_HOST_ENTROPY",
         rquickjs::function::Func::from(|| {
-            let mut bytes = [0u8; 32];
-            unsafe { hyperlight_getentropy(bytes.as_mut_ptr(), bytes.len()) == 0 }
+            let mut bytes = [0xa5u8; 32];
+            let result = unsafe { hyperlight_getentropy(bytes.as_mut_ptr(), bytes.len()) };
+            (result == 0).then(|| bytes.to_vec())
         }),
     )?;
     Ok(())

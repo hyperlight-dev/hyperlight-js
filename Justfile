@@ -167,6 +167,14 @@ clean:
     -rm -f src/js-host-api/index.d.ts
 
 # TESTING
+test-auto-approve-dependabot:
+    bash -n dev/auto-approve-dependabot.sh
+    bash -n dev/test-auto-approve-dependabot.sh
+    bash dev/test-auto-approve-dependabot.sh
+
+lint-auto-approve-dependabot:
+    shellcheck --exclude=SC2001 dev/auto-approve-dependabot.sh dev/test-auto-approve-dependabot.sh
+
 # On Windows, create surrogates on demand rather than pre-creating the pool in
 # every test process. This leaves the maximum surrogate pool size unchanged.
 test-env-command := if os() == "windows" { "$env:HYPERLIGHT_INITIAL_SURROGATES='0'; " } else { "" }

@@ -32,7 +32,7 @@ use hyperlight_js::{OciTag, SandboxBuilder, Script, Snapshot};
 
 #[test]
 #[ignore]
-fn host_entropy_works_before_and_after_snapshot_restore() {
+fn custom_native_module_host_entropy_works_before_and_after_snapshot_restore() {
     let mut sandbox = SandboxBuilder::new()
         .build()
         .unwrap()

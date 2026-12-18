@@ -195,7 +195,7 @@ dependencies = [
  "clang-sys",
  "itertools 0.13.0",
  "log",
- "prettyplease 0.2.37",
+ "prettyplease",
  "proc-macro2",
  "quote",
  "regex",
@@ -214,7 +214,7 @@ dependencies = [
  "cexpr",
  "clang-sys",
  "log",
- "prettyplease 0.3.0",
+ "prettyplease",
  "proc-macro2",
  "quote",
  "regex",
@@ -995,7 +995,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "39cab71617ae0d63f51a36d69f866391735b51691dbda63cf6f96d042b63efeb"
 dependencies = [
  "libc",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -1539,7 +1539,7 @@ dependencies = [
 [[package]]
 name = "hyperlight-common"
 version = "0.20.0"
-source = "git+https://github.com/hyperlight-dev/hyperlight?branch=main#36fae7108bac32544807265fc4935b9567ba6c27"
+source = "git+https://github.com/hyperlight-dev/hyperlight?branch=main#69923fdc1748a78be9866993505c2d7ec0b34668"
 dependencies = [
  "anyhow",
  "bitflags 2.13.2",
@@ -1559,7 +1559,7 @@ dependencies = [
 [[package]]
 name = "hyperlight-guest"
 version = "0.20.0"
-source = "git+https://github.com/hyperlight-dev/hyperlight?branch=main#36fae7108bac32544807265fc4935b9567ba6c27"
+source = "git+https://github.com/hyperlight-dev/hyperlight?branch=main#69923fdc1748a78be9866993505c2d7ec0b34668"
 dependencies = [
  "anyhow",
  "hyperlight-common",
@@ -1572,7 +1572,7 @@ dependencies = [
 [[package]]
 name = "hyperlight-guest-bin"
 version = "0.20.0"
-source = "git+https://github.com/hyperlight-dev/hyperlight?branch=main#36fae7108bac32544807265fc4935b9567ba6c27"
+source = "git+https://github.com/hyperlight-dev/hyperlight?branch=main#69923fdc1748a78be9866993505c2d7ec0b34668"
 dependencies = [
  "hyperlight-common",
  "hyperlight-guest",
@@ -1589,7 +1589,7 @@ dependencies = [
 [[package]]
 name = "hyperlight-guest-macro"
 version = "0.20.0"
-source = "git+https://github.com/hyperlight-dev/hyperlight?branch=main#36fae7108bac32544807265fc4935b9567ba6c27"
+source = "git+https://github.com/hyperlight-dev/hyperlight?branch=main#69923fdc1748a78be9866993505c2d7ec0b34668"
 dependencies = [
  "proc-macro-crate",
  "proc-macro2",
@@ -1600,7 +1600,7 @@ dependencies = [
 [[package]]
 name = "hyperlight-guest-tracing"
 version = "0.20.0"
-source = "git+https://github.com/hyperlight-dev/hyperlight?branch=main#36fae7108bac32544807265fc4935b9567ba6c27"
+source = "git+https://github.com/hyperlight-dev/hyperlight?branch=main#69923fdc1748a78be9866993505c2d7ec0b34668"
 dependencies = [
  "hyperlight-common",
  "spin",
@@ -1611,7 +1611,7 @@ dependencies = [
 [[package]]
 name = "hyperlight-host"
 version = "0.20.0"
-source = "git+https://github.com/hyperlight-dev/hyperlight?branch=main#36fae7108bac32544807265fc4935b9567ba6c27"
+source = "git+https://github.com/hyperlight-dev/hyperlight?branch=main#69923fdc1748a78be9866993505c2d7ec0b34668"
 dependencies = [
  "anyhow",
  "bindgen 0.73.2",
@@ -1740,7 +1740,7 @@ dependencies = [
 [[package]]
 name = "hyperlight-libc"
 version = "0.20.0"
-source = "git+https://github.com/hyperlight-dev/hyperlight?branch=main#36fae7108bac32544807265fc4935b9567ba6c27"
+source = "git+https://github.com/hyperlight-dev/hyperlight?branch=main#69923fdc1748a78be9866993505c2d7ec0b34668"
 dependencies = [
  "anyhow",
  "bindgen 0.73.2",
@@ -2847,16 +2847,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "prettyplease"
-version = "0.3.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2bfe0f4c752e450fc2faf62654f1c134747922825d5b04ca717b8874f41a40c0"
-dependencies = [
- "proc-macro2",
- "syn 3.0.10",
-]
-
-[[package]]
 name = "proc-macro-crate"
 version = "3.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3271,7 +3261,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -3723,7 +3713,7 @@ dependencies = [
  "getrandom 0.4.3",
  "once_cell",
  "rustix",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -4370,7 +4360,7 @@ version = "0.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
 dependencies = [
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
